@@ -1102,7 +1102,7 @@ function addWorkdays(d,n){ const x=new Date(d); while(n>0){ x.setDate(x.getDate(
 const dfmt = d => d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
 { const now=new Date(); const d1=addWorkdays(now,3), d2=addWorkdays(now,5);
   const a1 = d1.getMonth()===d2.getMonth() ? d1.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric'}) : dfmt(d1);
-  $('deliv').innerHTML=`<span><b>In huis ${a1} – ${dfmt(d2)}</b> · bij akkoord vandaag</span>`; }
+  $('deliv').innerHTML=`<span><b>In huis ${a1} – ${dfmt(d2)}</b></span>`; }
 
 /* winkelwagen (prototype) */
 function addToCart(){
