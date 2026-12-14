@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bedrukte ballonnen 1 kleur · 3D-configurator (test)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500;600;700;800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  --green:#84A651; --green-d:#6C8B3F; --green-l:#EEF3E6;
+  --ink:#1D1D1B; --muted:#6B6B66; --line:#E4E4DE; --bg:#F6F6F4; --card:#fff;
+  --warn:#B3261E; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Open Sans",Arial,sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.lx{font-family:"Lexend Deca",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1360px;margin:0 auto;padding:24px 24px 120px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:32px;align-items:start}
+
+/* ---------- stage ---------- */
+.stage{position:sticky;top:16px;height:min(calc(100vh - 32px),780px);min-height:520px;border-radius:20px;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 28%,#ffffff 0%,#F3F3EF 55%,#E9E9E3 100%)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.st-top{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.st-title{font-family:"Lexend Deca";font-weight:600;font-size:15px}
+.st-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.side-chip{pointer-events:none;background:#1D1D1B;color:#fff;font-size:12px;font-weight:600;padding:6px 11px;border-radius:99px;letter-spacing:.02em;transition:background .2s}
+.side-chip.back{background:var(--green-d)}
+.st-bottom{position:absolute;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+.st-ctrls{display:flex;gap:6px;background:rgba(255,255,255,.86);backdrop-filter:blur(8px);padding:5px;border-radius:99px;box-shadow:0 4px 18px rgba(0,0,0,.08);pointer-events:auto}
+.st-ctrls button{border:0;background:transparent;padding:8px 14px;border-radius:99px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.st-ctrls button:hover{background:#F1F1EC}
+.st-ctrls button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.st-hint{font-size:12px;color:var(--muted);background:rgba(255,255,255,.7);padding:4px 10px;border-radius:99px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--muted)}
+
+/* ---------- panel ---------- */
+.panel{min-width:0}
+.eyebrow{font-size:13px;color:var(--muted);margin:4px 0 6px}
+h1{font-size:34px;line-height:1.15;margin:0 0 14px;font-weight:600}
+.pricehead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px 18px;background:var(--green-l);border-radius:var(--radius);margin-bottom:22px}
+.pricehead .pp{font-family:"Lexend Deca";font-size:30px;font-weight:600;color:var(--green-d)}
+.pricehead .pp small{font-size:16px;font-weight:500}
+.pricehead .tot{font-size:14px;color:#3d4a2b}
+.pricehead .save{margin-left:auto;font-size:12.5px;font-weight:700;color:#fff;background:var(--green);padding:4px 10px;border-radius:99px}
+
+.step{border-top:1px solid var(--line);padding:18px 0}
+.step-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.num{width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;flex:none}
+.step-h h3{font-size:17px;font-weight:600;margin:0}
+.step-h .picked{margin-left:auto;font-size:13px;color:var(--muted);text-align:right}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;transition:border-color .15s,box-shadow .15s}
+.card:hover{border-color:#c9c9c0}
+.card[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.card b{display:block;font-family:"Lexend Deca";font-weight:600;font-size:15px}
+.card span{font-size:12.5px;color:var(--muted)}
+.card .dotrow{display:flex;gap:3px;margin-bottom:8px}
+.card .dotrow i{width:14px;height:14px;border-radius:50%;display:block}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:34px;height:34px;border-radius:50%;border:0;padding:0;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);transition:transform .12s}
+.sw:hover{transform:scale(1.1)}
+.sw::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent}
+.sw[aria-pressed="true"]::after{border-color:var(--ink)}
+.sw.shine{background-image:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,0) 45%,rgba(0,0,0,.12))}
+.sw.clear{background:repeating-conic-gradient(#e7e7e2 0 25%,#fff 0 50%) 0 0/10px 10px}
+.sw.multi{background:conic-gradient(#D7262E,#F7D417,#3AA655,#1C76B8,#7B4FA0,#D7262E)}
+.sw.custom{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+
+.print-tabs{display:inline-flex;background:#F1F1EC;border-radius:99px;padding:4px;margin-bottom:12px}
+.print-tabs button{border:0;background:transparent;padding:7px 14px;border-radius:99px;font-size:13px;font-weight:600}
+.print-tabs button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.slots{display:grid;gap:10px}
+.slot-l{font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:none}
+.drop{border:1.5px dashed #c8c8bf;border-radius:12px;padding:14px;display:flex;align-items:center;gap:14px;background:#FAFAF8;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--green);background:var(--green-l)}
+.drop input{display:none}
+.drop .thumb{width:64px;height:64px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;flex:none;overflow:hidden}
+.drop .thumb canvas{max-width:56px;max-height:56px}
+.drop .t1{font-weight:700;font-size:14px}
+.drop .t2{font-size:12.5px;color:var(--muted);margin-top:2px}
+.drop .inv{margin-left:auto;font-size:12.5px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.txt{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:600 16px "Lexend Deca";resize:none}
+.txt:focus{outline:none;border-color:var(--green)}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+.warn{display:none;margin-top:12px;font-size:13px;line-height:1.45;background:#FDF1EF;color:var(--warn);border-radius:10px;padding:10px 12px}
+.warn.on{display:block}
+.warn button{border:0;background:none;color:var(--warn);font-weight:700;text-decoration:underline;padding:0}
+.custom-row{display:none;gap:8px;align-items:center;margin-top:10px;font-size:13px}
+.custom-row.on{display:flex}
+.custom-row input[type=color]{width:38px;height:32px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
+.custom-row input[type=text]{flex:1;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}
+
+.sides{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sides .card .delta{display:block;margin-top:6px;font-weight:700;color:var(--ink);font-size:13px}
+
+.qty-top{display:flex;align-items:flex-end;gap:16px;margin-bottom:6px}
+.qty-big{font-family:"Lexend Deca";font-size:28px;font-weight:600;line-height:1}
+.qty-big small{font-size:14px;font-weight:500;color:var(--muted)}
+.need{margin-left:auto;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.need input{width:84px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font:600 14px "Open Sans"}
+.need input:focus{outline:none;border-color:var(--green)}
+input[type=range]{width:100%;accent-color:var(--green);margin:10px 0 2px}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.need-note{font-size:12.5px;color:var(--green-d);min-height:18px;margin-top:6px}
+.upsell{margin-top:10px;background:#FFF8E6;border-radius:10px;padding:10px 12px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+.upsell button{margin-left:auto;border:1.5px solid var(--ink);background:#fff;border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.tiers{margin-top:12px}
+.tiers summary{font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+.tiers table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+.tiers td,.tiers th{padding:7px 8px;text-align:right;border-bottom:1px solid #F0F0EB}
+.tiers th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.tiers td:first-child,.tiers th:first-child{text-align:left}
+.tiers tr.cur td{background:var(--green-l);font-weight:700}
+.tiers tr{cursor:pointer}
+.tiers .bar{display:inline-block;height:6px;border-radius:3px;background:var(--green);vertical-align:middle;margin-right:6px;opacity:.55}
+
+.sumbox{margin-top:8px;border:1.5px solid var(--ink);border-radius:var(--radius);padding:16px 18px}
+.sum-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sum-row .l{font-size:14px;color:var(--muted)}
+.sum-total{font-family:"Lexend Deca";font-size:28px;font-weight:700}
+.btw{display:inline-flex;background:#F1F1EC;border-radius:99px;padding:3px;font-size:12px}
+.btw button{border:0;background:transparent;padding:4px 10px;border-radius:99px;font-weight:700}
+.btw button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.cfg-line{font-size:13px;color:var(--muted);margin:8px 0 14px;line-height:1.5}
+.cta{width:100%;border:0;background:var(--green);color:#fff;font:700 16px "Lexend Deca";padding:15px;border-radius:12px;transition:background .15s}
+.cta:hover{background:var(--green-d)}
+.deliv{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:13px;line-height:1.5}
+.deliv svg{flex:none;margin-top:2px}
+
+/* mobile bar */
+.mbar{display:none}
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr;padding:0 0 110px;gap:0}
+  .stage{position:sticky;top:0;height:44vh;min-height:300px;border-radius:0;z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.06)}
+  .st-hint{display:none}
+  .sides{grid-template-columns:1fr!important}
+  .sides .card{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center}
+  .sides .card b{grid-column:1}.sides .card span{grid-column:1}
+  .sides .card .delta{grid-column:2;grid-row:1/3;margin:0}
+  .upsell{flex-wrap:wrap}.upsell button{margin-left:0}
+  .st-title{font-size:14px}
+  .st-bottom{bottom:10px}
+  .panel{padding:18px 18px 0}
+  h1{font-size:26px}
+  .cards,.sides{grid-template-columns:repeat(3,1fr)}
+  .card{padding:9px}
+  .card b{font-size:14px}
+  .need{margin-left:0}
+  .qty-top{flex-wrap:wrap}
+  .st-ctrls button .lbl{display:none}
+  .st-ctrls button{padding:9px 12px}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:12px;align-items:center;box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+  .mbar .p{font-family:"Lexend Deca";font-weight:700;font-size:19px}
+  .mbar .s{font-size:12px;color:var(--muted)}
+  .mbar .cta{width:auto;margin-left:auto;padding:12px 18px;font-size:15px}
+}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:min(520px,92vw);transition:all .25s;z-index:50;line-height:1.45}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <!-- 3D stage -->
+  <section class="stage" id="stage" aria-label="3D-voorbeeld van je ballon">
+    <div class="loading" id="loading">Ballon wordt opgeblazen…</div>
+    <div class="st-top">
+      <div>
+        <div class="st-title">Jouw ballon in 3D</div>
+        <div class="st-sub" id="stSub">33 cm · Pastel Red · opdruk in wit</div>
+      </div>
+      <div class="side-chip" id="sideChip">Voorkant</div>
+    </div>
+    <div class="st-bottom">
+      <div class="st-ctrls">
+        <button id="bFront" aria-pressed="false" title="Toon voorkant"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span class="lbl">Voorkant</span></button>
+        <button id="bBack" aria-pressed="false" title="Toon achterkant"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/></svg><span class="lbl">Achterkant</span></button>
+        <button id="bSpin" aria-pressed="true" title="Laat de ballon draaien"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg><span class="lbl">Draaien</span></button>
+        <button id="bShot" title="Download dit voorbeeld"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg><span class="lbl">Download</span></button>
+      </div>
+      <div class="st-hint">Sleep om te draaien · scroll of knijp om te zoomen</div>
+    </div>
+  </section>
+
+  <!-- configurator -->
+  <section class="panel">
+    <div class="eyebrow">Ballonnen met logo · 33 cm · biologisch afbreekbaar latex</div>
+    <h1>Bedrukte ballonnen 1 kleur</h1>
+
+    <div class="pricehead" aria-live="polite">
+      <div class="pp" id="hPP">€ 0,92 <small>per ballon</small></div>
+      <div class="tot" id="hTot">100 stuks · € 91,86 incl. btw</div>
+      <div class="save" id="hSave">Bespaar 59%</div>
+    </div>
+
+    <!-- 1 ballon -->
+    <div class="step">
+      <div class="step-h"><span class="num">1</span><h3>Kies je ballon</h3><span class="picked" id="pType"></span></div>
+      <div class="cards" id="types"></div>
+      <div class="chips" id="series" hidden></div>
+    </div>
+
+    <!-- 2 kleur -->
+    <div class="step">
+      <div class="step-h"><span class="num">2</span><h3>Kies je ballonkleur</h3><span class="picked" id="pColor"></span></div>
+      <div class="swatches" id="colors"></div>
+    </div>
+
+    <!-- 3 opdruk -->
+    <div class="step">
+      <div class="step-h"><span class="num">3</span><h3>Jouw opdruk</h3></div>
+      <div class="print-tabs" role="group" aria-label="Soort opdruk">
+        <button id="tLogo" aria-pressed="true">Logo uploaden</button>
+        <button id="tText" aria-pressed="false">Tekst typen</button>
+      </div>
+      <div class="slots" id="slots"></div>
+      <div class="note">Formaat: .jpg .png .svg .psd .zip .pdf. Je logo wordt zo groot mogelijk op de ballon gedrukt. In het voorbeeld zie je meteen hoe het er in 1 kleur uitziet.</div>
+    </div>
+
+    <!-- 4 drukkleur -->
+    <div class="step">
+      <div class="step-h"><span class="num">4</span><h3>Kies je drukkleur</h3><span class="picked" id="pInk"></span></div>
+      <div class="swatches" id="inks"></div>
+      <div class="custom-row" id="customRow">
+        <input type="color" id="customColor" value="#E30613" aria-label="Eigen drukkleur voor het voorbeeld">
+        <input type="text" id="customCode" placeholder="Pantone- of kleurcode (optioneel)">
+      </div>
+      <div class="warn" id="warn"></div>
+    </div>
+
+    <!-- 5 bedrukking -->
+    <div class="step">
+      <div class="step-h"><span class="num">5</span><h3>Kies de bedrukking</h3></div>
+      <div class="sides" id="sides"></div>
+    </div>
+
+    <!-- 6 aantal -->
+    <div class="step">
+      <div class="step-h"><span class="num">6</span><h3>Kies het aantal</h3></div>
+      <div class="qty-top">
+        <div class="qty-big" id="qBig">100 <small>stuks</small></div>
+        <label class="need">Hoeveel heb je nodig? <input type="number" min="1" inputmode="numeric" id="need" placeholder="bijv. 120"></label>
+      </div>
+      <input type="range" id="qty" min="0" max="15" step="1" value="3" aria-label="Aantal ballonnen">
+      <div class="ticks" id="ticks"></div>
+      <div class="need-note" id="needNote"></div>
+      <div class="upsell" id="upsell"></div>
+      <details class="tiers">
+        <summary>Alle staffelprijzen bekijken</summary>
+        <table><thead><tr><th>Aantal</th><th>Per ballon</th><th>Totaal</th></tr></thead><tbody id="tierBody"></tbody></table>
+      </details>
+    </div>
+
+    <div class="sumbox">
+      <div class="sum-row">
+        <span class="l">Totaal</span>
+        <div class="btw" role="group" aria-label="Prijzen tonen">
+          <button id="bIncl" aria-pressed="true">incl. btw</button>
+          <button id="bExcl" aria-pressed="false">excl. btw</button>
+        </div>
+      </div>
+      <div class="sum-row"><span class="sum-total" id="sTot">€ 91,86</span><span class="l" id="sPP">€ 0,92 per ballon</span></div>
+      <div class="cfg-line" id="cfgLine"></div>
+      <button class="cta" id="cta">Toevoegen aan winkelwagen</button>
+      <div class="deliv">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
+        <span id="deliv"></span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="mbar">
+  <div><div class="p" id="mTot">€ 91,86</div><div class="s" id="mSub">100 stuks · € 0,92 p/st</div></div>
+  <button class="cta" id="mCta">In winkelwagen</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* =========================================================
+   DATA: staffelprijzen (incl. btw) zoals op ballondrukkerij.nl, 14-12-2026
+   ========================================================= */
+const P = {
+  pastel:{
+    een:[[25,56.53],[50,77.73],[75,84.8],[100,91.86],[150,98.93],[200,106.01],[250,113.06],[300,123.63],[500,155.6],[750,177.83],[1000,200.41],[1250,222.29],[1500,244.52],[1750,266.22],[2000,287.91],[5000,570.99]],
+    twee:[[25,101.25],[50,122.66],[75,129.79],[100,137.93],[150,144.06],[200,151.21],[250,158.33],[300,165.47],[500,201.47],[750,223.7],[1000,246.28],[1250,268.16],[1500,290.38],[1750,312.08],[2000,333.78],[5000,616.86]],
+    anders:[[25,106.25],[50,127.66],[75,134.79],[100,141.93],[150,149.06],[200,156.21],[250,163.33],[300,170.47],[500,206.47],[750,228.7],[1000,251.28],[1250,273.16],[1500,295.38],[1750,317.08],[2000,338.78]]
+  },
+  metallic:{
+    een:[[25,69.36],[50,91.25],[75,98.99],[100,106.79],[150,115.19],[200,123.69],[250,132.29],[300,140.69],[500,178.99],[750,202.99],[1000,231.19],[1250,259.49],[1500,287.69],[1750,305.99],[2000,344.99]],
+    twee:[[25,120.09],[50,143.06],[75,151.22],[100,159.36],[150,168.25],[200,177.16],[250,186.04],[300,194.92],[500,230.49],[750,260.13],[1000,289.84],[1250,319.41],[1500,349.05],[1750,385.83],[2000,407.99]],
+    anders:[[25,120.09],[50,143.06],[75,151.22],[100,159.36],[150,168.25],[200,177.16],[250,186.04],[300,194.92],[500,230.49],[750,260.13],[1000,289.84],[1250,319.41],[1500,349.05],[1750,385.83],[2000,407.99]]
+  },
+  semp:{
+    een:[[25,79.41],[50,85.53],[75,91.6],[100,97.72],[150,109.9],[200,122.08],[250,134.26],[300,146.49],[500,194.49],[600,206.38],[750,224.21],[1000,269.33],[1250,314.62],[1500,360.99],[1750,405.14],[2000,450.64]],
+    twee:[[25,101.78],[50,106.85],[75,111.85],[100,136.93],[150,155.77],[200,167.95],[250,180.13],[300,192.36],[500,240.36],[600,252.25],[750,270.08],[1000,315.2],[1250,360.49],[1500,406.86],[1750,451.01],[2000,496.51]],
+    anders:[[25,119.99],[50,124.99],[75,129.99],[100,138.99],[150,160.77],[200,172.95],[250,185.13],[300,197.36],[500,245.36],[750,275.08],[1000,320.2],[1250,365.49],[1500,411.86],[1750,456.01],[2000,501.51]]
+  },
+  sempSR:{ // Sempertex Silk en Reflex
+    een:[[25,84.99],[50,98.99],[75,112.39],[100,129.99],[150,152.99],[200,179.99],[250,205.99],[300,233.79],[500,344.99],[750,487.5],[1000,600],[1250,712.5],[1500,840],[1750,962.5],[2000,1080]],
+    twee:[[25,127.99],[50,139.99],[75,156.99],[100,169.99],[150,195.95],[200,222.87],[250,249.99],[300,276.79],[500,383.99],[750,530.5],[900,598],[1000,643],[1250,755.5],[1500,883],[1750,1005.5],[2000,1123]],
+    anders:[[25,132.99],[50,144.99],[75,161.99],[100,174.99],[150,200.95],[200,227.99],[250,254.99],[300,281.79],[500,388.99],[750,535.5],[1000,648],[1250,760.5],[1500,888],[1750,1010.5],[2000,1128]]
+  }
+};
+
+/* kleuren: namen van de site, hex benaderd voor het voorbeeld */
+const C_PASTEL = [["Red","#D7262E"],["White","#F4F4F0"],["Sky Blue","#79C3E8"],["Pink","#F2A9C4"],["Yellow","#F6E15A"],["Orange","#EF7A1F"],["Apple Green","#A9CF5A"],["Lavender","#B79AD1"],["Rose","#E07AA0"],["Leaf Green","#2E7D3A"],["Mid Blue","#1C76B8"],["Turquoise","#1BB3B5"],["Lime Green","#7DC243"],["Cornflower Blue","#5B86C9"],["Night Blue","#23306F"],["Bright Yellow","#F7D417"],["Light Green","#8CC63F"],["Bright Green","#3AA655"],["Royal Blue","#2049A5"],["Black","#1E1E1E"],["Wild Pigeon","#8E93A6"],["Royal Lilac","#7B4FA0"],["Cocoa Brown","#6B4A35"],["Clear","#EEF3F6"],["Fuchsia","#D6337F"],["Assorti","multi"]];
+const C_METALLIC = [["Gold","#C9A43C"],["Silver","#B9BCC2"],["Black","#262626"],["Pearl","#F1ECE2"],["Cherry Red","#B3141E"],["Purple","#6A2C8E"],["Green","#1F8A3E"],["Fuchsia","#C8277A"],["Blue","#1E4FA8"],["Pink","#F0A3C0"],["Light Blue","#7EB9E3"],["Light Green","#94C95A"],["Lavender","#A98CCB"],["Royal Blue","#23409A"],["Bright Yellow","#F2CB1F"],["Lime Green","#8DC63F"],["Rose Gold","#D9A48F"],["Turquoise","#22AFB0"],["Orange","#E8731E"],["Assorti","multi"]];
+const SEMP = {
+  "Fashion":{f:"pastel",c:[["White","#F7F7F4"],["Pink","#F6B3C8"],["Rosewood","#B9727A"],["Fuchsia","#D1307F"],["Red","#D3202B"],["Imperial Red","#B5121B"],["Merlot","#6E1A2B"],["Yellow","#F8E25A"],["Honey Yellow","#F2B630"],["Mustard","#D3A02A"],["Eucalyptus","#8FA88E"],["Shamrock Green","#2F9E4E"],["Green","#2F8F3A"],["Lime Green","#88C540"],["Forest Green","#24553A"],["Deep Teal","#155E63"],["Aquamarine","#6FD0C8"],["Caribbean Blue","#1FA8D6"],["Blue","#1F5FB5"],["Royal Blue","#213E9A"],["Navy Blue","#1B2A55"],["Lilac","#B9A0D6"],["Violet","#5E2D8C"],["Blush","#F1C6C0"],["Sunset Orange","#F26A3D"],["Orange","#F08A21"],["White Sand","#E9DFCD"],["Latte","#C8A887"],["Coffee","#8A6A4E"],["Chocolate Brown","#4E3325"],["Black","#1A1A1A"],["Grey","#9A9C9F"],["Almond White","#EFE6D6"],["Candy Pink","#F48FB4"],["Rose","#E6849F"],["Cosmo Pink","#EE6FA8"],["Periwinkle Blue","#8F9BD8"],["Creamy Blush","#F3D4C8"],["Mocha","#9C7A66"],["Urban Grey","#6E7175"]]},
+  "Pastel Dusk":{f:"dusk",c:[["Cream","#F1E3C8"],["Rose","#E3B4B4"],["Blue","#A9C1D9"],["Lavender","#C2B2D6"],["Green Tea","#C7D3A8"]]},
+  "Pastel Matte":{f:"matte",c:[["Pink","#F3BFD0"],["Yellow","#F6E7A1"],["Green","#B9DDB0"],["Blue","#B3D4EE"],["Lilac","#CDB9E3"],["Malibu Peach","#F6C3A5"],["Melon","#F5A37E"],["Nude","#E2C2A8"]]},
+  "Satin Pearl":{f:"pearl",c:[["White","#F6F3EE"],["Pearl","#EFE8DC"],["Pink","#F2C6D3"],["Green","#CFE3C0"],["Blue","#C3D8EE"],["Lilac","#D6C6E6"],["Silver","#C9CACC"]]},
+  "Metallic":{f:"metallic",c:[["Fuchsia","#B92876"],["Red","#A9141D"],["Green","#1C7A3A"],["Blue","#1D4A9E"],["Rose Gold","#D5A08A"],["Gold","#C49B38"],["Black","#262626"]]},
+  "Crystal":{f:"crystal",c:[["Clear","#EEF3F6"]]},
+  "Neon":{f:"neon",c:[["Fuchsia","#FF2D9B"],["Yellow","#EAFF3A"],["Green","#52F25A"],["Blue","#2E8BFF"],["Orange","#FF7A1A"]]},
+  "Silk":{f:"silk",c:[["Oyster White","#F1EDE6"],["Pink Blossom","#EBC0C8"],["Cool Mint","#BFE3D3"],["Arctic Blue","#B6CFE6"],["Light Amethyst","#C9B5DD"],["Gold Dust","#D7BE86"],["Cream Pearl","#EFE2C8"],["Midnight Grey","#4A4D55"]]},
+  "Reflex":{f:"reflex",c:[["Pink","#E7A0B9"],["Fuchsia","#C9327F"],["Red","#B3131E"],["Lime Green","#A5C93A"],["Blue","#2E5DB0"],["Violet","#6B3A97"],["Rose Gold","#D8A48E"],["Gold","#CFA640"],["Champagne","#E3CFA6"],["Silver","#C8CCD2"],["Aurora Green","#3E9E7A"],["Galaxy Blue","#2D3F8F"]]}
+};
+const INKS = [["Wit","#FFFFFF"],["Zwart","#000000"],["Rood","#E30613"],["Donkerblauw","#003A70"],["Lichtblauw","#0098DB"],["Groen","#009640"],["Geel","#FFDD00"],["Oranje","#F39200"],["Roze","#E5007D"],["Paars","#662483"],["Goud","#C5A253"],["Zilver","#A7A9AC"],["Eigen kleur","custom"]];
+
+/* afwerking per ballonsoort: R=transmissie, G=ruwheid, B=metaal in de props-map */
+const FIN = {
+  pastel:  {rough:.42, metal:0,   cc:.45, ccr:.3,  sheen:.05, env:.7},
+  dusk:    {rough:.55, metal:0,   cc:.2,  ccr:.5,  sheen:.6,  env:.8},
+  matte:   {rough:.86, metal:0,   cc:0,   ccr:1,   sheen:.35, env:.6},
+  pearl:   {rough:.32, metal:.18, cc:.8,  ccr:.2,  sheen:.9,  irid:.55, env:1.1},
+  metallic:{rough:.26, metal:.6,  cc:1,   ccr:.12, sheen:0,   env:1.25},
+  crystal: {rough:.06, metal:0,   cc:1,   ccr:.05, sheen:0,   trans:.96, env:1.1},
+  neon:    {rough:.38, metal:0,   cc:.5,  ccr:.3,  sheen:.2,  emis:.42, env:.8},
+  silk:    {rough:.42, metal:.22, cc:.6,  ccr:.35, sheen:1,   sheenR:.3, env:1},
+  reflex:  {rough:.07, metal:1,   cc:1,   ccr:.04, sheen:0,   env:1.5}
+};
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const S = {
+  type:'pastel', series:'Fashion',
+  color:C_PASTEL[0], ink:INKS[0], customHex:'#E30613',
+  side:'een', qty:100, excl:false,
+  mode:'logo',              // logo | text
+  front:{mask:null, name:'', invert:false, raw:null},
+  back:{mask:null, name:'', invert:false, raw:null},
+  textFront:'Jouw logo', textBack:'Achterkant'
+};
+
+const $ = id => document.getElementById(id);
+const eur = n => new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(n);
+const fmtQ = q => q.toLocaleString('nl-NL');
+
+function table(){
+  const key = S.type==='pastel'?'pastel':S.type==='metallic'?'metallic':(S.series==='Silk'||S.series==='Reflex')?'sempSR':'semp';
+  return P[key][S.side];
+}
+function tableFor(side){ const o=S.side; S.side=side; const t=table(); S.side=o; return t; }
+function finishKey(){
+  if(S.type==='pastel') return S.color[0]==='Clear'?'crystal':'pastel';
+  if(S.type==='metallic') return S.color[0]==='Pearl'?'pearl':'metallic';
+  return SEMP[S.series].f;
+}
+function colorList(){ return S.type==='pastel'?C_PASTEL:S.type==='metallic'?C_METALLIC:SEMP[S.series].c; }
+function inkHex(){ return S.ink[1]==='custom'?S.customHex:S.ink[1]; }
+function balloonName(){ return S.type==='sempertex' ? `Sempertex ${S.series} ${S.color[0]}` : `${S.type==='pastel'?'Pastel':'Metallic'} ${S.color[0]}`; }
+
+/* =========================================================
+   3D
+   ========================================================= */
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+{ // achtergrond in de scène, zodat doorzichtige ballonnen iets hebben om te breken
+  const bc=Object.assign(document.createElement('canvas'),{width:512,height:512}), g=bc.getContext('2d');
+  const gr=g.createRadialGradient(256,150,10,256,190,420); gr.addColorStop(0,'#ffffff'); gr.addColorStop(.55,'#F3F3EF'); gr.addColorStop(1,'#E6E6DF');
+  g.fillStyle=gr; g.fillRect(0,0,512,512);
+  const bt=new THREE.CanvasTexture(bc); bt.colorSpace=THREE.SRGBColorSpace; scene.background=bt;
+}
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(27, 1, 0.1, 100);
+camera.position.set(0, 0.1, 7.8);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, -0.42, 0);
+controls.enablePan = false;
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.minDistance = 4.6; controls.maxDistance = 9.5;
+controls.minPolarAngle = Math.PI/2 - .55; controls.maxPolarAngle = Math.PI/2 + .38;
+controls.autoRotate = true; controls.autoRotateSpeed = 1.6;
+
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3.5, 4.5, 5); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffffff, .7); rim.position.set(-4, 2, -3); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xdedbd2, .25));
+
+/* --- profiel van een 33 cm latex ballon, op gelijke booglengte gesampled --- */
+function balloonProfile(){
+  const raw=[], N=600, t0=.11;
+  for(let i=0;i<=N;i++){
+    const th = t0 + (Math.PI - t0)*i/N;                 // 0 = onderkant, π = top
+    const s  = (1 - Math.cos(th))/2;                    // 0..1 van onder naar boven
+    const taper = .62 + .38*Math.pow(s,.55);            // smaller richting de knoop
+    const r = Math.pow(Math.sin(th), .92) * taper * 1.0;
+    const y = -Math.cos(th) * 1.13 + .06*Math.sin(th);
+    raw.push(new THREE.Vector2(r, y));
+  }
+  raw[raw.length-1].x = 0;
+  const L=[0]; for(let i=1;i<raw.length;i++) L.push(L[i-1]+raw[i].distanceTo(raw[i-1]));
+  const total=L[L.length-1], M=220, pts=[]; let k=0;
+  for(let j=0;j<=M;j++){
+    const d = total*j/M; while(k<L.length-2 && L[k+1]<d) k++;
+    const f = (d-L[k])/Math.max(1e-6,(L[k+1]-L[k]));
+    pts.push(new THREE.Vector2().lerpVectors(raw[k], raw[k+1], f));
+  }
+  return {pts, total};
+}
+const {pts:PROFILE, total:ARC} = balloonProfile();
+let jMax=0; PROFILE.forEach((p,j)=>{ if(p.x>PROFILE[jMax].x) jMax=j; });
+const R_C = PROFILE[jMax].x;
+const V_C = jMax/(PROFILE.length-1) - .05;                  // printmidden net onder de breedste lijn
+
+const TEX_W=4096, TEX_H=2048, PROP_W=1024, PROP_H=512;
+const KX = TEX_W/(2*Math.PI*R_C), KY = TEX_H/ARC;          // px per wereld-eenheid
+const MAX_W = R_C*1.30, MAX_H = 1.0;                       // max printvlak (booglengte)
+
+const colCan = Object.assign(document.createElement('canvas'),{width:TEX_W,height:TEX_H});
+const propCan = Object.assign(document.createElement('canvas'),{width:PROP_W,height:PROP_H});
+const colTex = new THREE.CanvasTexture(colCan); colTex.colorSpace = THREE.SRGBColorSpace; colTex.anisotropy = 8;
+const propTex = new THREE.CanvasTexture(propCan); propTex.colorSpace = THREE.NoColorSpace;
+
+const mat = new THREE.MeshPhysicalMaterial({map:colTex, roughnessMap:propTex, metalnessMap:propTex, transmissionMap:propTex, roughness:1, metalness:1, thickness:.35, ior:1.35});
+const geo = new THREE.LatheGeometry(PROFILE, 160, -Math.PI, Math.PI*2);
+const balloon = new THREE.Mesh(geo, mat);
+
+/* knoop + hals */
+const knotPts = [[.052,PROFILE[0].y+.01],[.04,PROFILE[0].y-.04],[.034,PROFILE[0].y-.08],[.062,PROFILE[0].y-.11],[.07,PROFILE[0].y-.14],[.055,PROFILE[0].y-.17],[.02,PROFILE[0].y-.185],[0,PROFILE[0].y-.188]].map(a=>new THREE.Vector2(a[0],a[1]));
+const knotMat = new THREE.MeshPhysicalMaterial({roughness:.4, clearcoat:.4});
+const knot = new THREE.Mesh(new THREE.LatheGeometry(knotPts, 48), knotMat);
+
+/* lint */
+const yK = PROFILE[0].y-.185;
+const curve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0,yK,0), new THREE.Vector3(.04,yK-.35,.02), new THREE.Vector3(-.05,yK-.8,-.03),
+  new THREE.Vector3(.05,yK-1.3,.02), new THREE.Vector3(-.03,yK-1.85,0), new THREE.Vector3(.02,yK-2.6,0)
+]);
+const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 120, .007, 6), new THREE.MeshStandardMaterial({color:0xf2f2ee, roughness:.35, metalness:.1}));
+
+const group = new THREE.Group();
+group.add(balloon, knot, ribbon);
+scene.add(group);
+
+/* zachte schaduw onder de ballon */
+const shCan = Object.assign(document.createElement('canvas'),{width:256,height:256});
+{ const g=shCan.getContext('2d'); const gr=g.createRadialGradient(128,128,0,128,128,128); gr.addColorStop(0,'rgba(0,0,0,.22)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,256,256); }
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shCan), transparent:true, depthWrite:false}));
+shadow.rotation.x = -Math.PI/2; shadow.position.y = -2.15; scene.add(shadow);
+
+/* =========================================================
+   OPDRUK: logo -> 1-kleur masker
+   ========================================================= */
+function makeMaskFromImage(img, invert){
+  const max=1100, sc=Math.min(1, max/Math.max(img.width,img.height));
+  const w=Math.max(1,Math.round(img.width*sc)), h=Math.max(1,Math.round(img.height*sc));
+  const c=Object.assign(document.createElement('canvas'),{width:w,height:h}), g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(img,0,0,w,h);
+  const id=g.getImageData(0,0,w,h), d=id.data, n=w*h;
+  let transp=0; for(let i=3;i<d.length;i+=4) if(d[i]<200) transp++;
+  const hasAlpha = transp > n*.02;
+  const lum = i => (.299*d[i]+.587*d[i+1]+.114*d[i+2])/255;
+  let ink=new Float32Array(n);
+  if(hasAlpha){
+    let sum=0,cnt=0; for(let p=0;p<n;p++){ if(d[p*4+3]>200){ sum+=lum(p*4); cnt++; } }
+    const allLight = cnt && sum/cnt > .86;           // wit logo voor donkere achtergrond
+    for(let p=0;p<n;p++){ const a=d[p*4+3]/255; const L=lum(p*4); ink[p] = allLight ? a : a*(L<.9?1:Math.max(0,(1-L)*10)); }
+  } else {
+    let sum=0,cnt=0; const edge=(x,y)=>{ const i=(y*w+x)*4; sum+=lum(i); cnt++; };
+    for(let x=0;x<w;x++){ edge(x,0); edge(x,h-1); } for(let y=0;y<h;y++){ edge(0,y); edge(w-1,y); }
+    const bg=sum/cnt;
+    for(let p=0;p<n;p++){ const dist=Math.abs(lum(p*4)-bg); ink[p]=Math.min(1,Math.max(0,(dist-.1)/.22)); }
+  }
+  if(invert) for(let p=0;p<n;p++) ink[p]=1-ink[p];
+  // bijsnijden
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(ink[y*w+x]>.15){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(x1<0) return null;
+  for(let p=0;p<n;p++){ d[p*4]=d[p*4+1]=d[p*4+2]=255; d[p*4+3]=Math.round(ink[p]*255); }
+  g.putImageData(id,0,0);
+  const cw=x1-x0+1, ch=y1-y0+1, out=Object.assign(document.createElement('canvas'),{width:cw,height:ch});
+  out.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,cw,ch);
+  return out;
+}
+function makeMaskFromText(txt){
+  const lines = wrap(txt.trim()||' ', 14).slice(0,3);
+  const fs=220, lh=fs*1.02;
+  const g0=document.createElement('canvas').getContext('2d'); g0.font=`800 ${fs}px "Lexend Deca"`;
+  const w=Math.ceil(Math.max(...lines.map(l=>g0.measureText(l).width)))+20, h=Math.ceil(lh*lines.length)+30;
+  const c=Object.assign(document.createElement('canvas'),{width:Math.max(w,10),height:h}), g=c.getContext('2d');
+  g.font=`800 ${fs}px "Lexend Deca"`; g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle';
+  lines.forEach((l,i)=>g.fillText(l, c.width/2, 15 + lh*(i+.5)));
+  return c;
+}
+function wrap(t, max){
+  const words=t.split(/\s+/), out=[]; let cur='';
+  for(const wd of words){ if((cur+' '+wd).trim().length>max && cur){ out.push(cur); cur=wd; } else cur=(cur+' '+wd).trim(); }
+  if(cur) out.push(cur); return out.length?out:[' '];
+}
+const tintCache = new Map();
+function tinted(mask, color){
+  const k = mask; let m = tintCache.get(k); if(!m){ m=new Map(); tintCache.set(k,m); }
+  if(m.has(color)) return m.get(color);
+  const c=Object.assign(document.createElement('canvas'),{width:mask.width,height:mask.height}), g=c.getContext('2d');
+  g.drawImage(mask,0,0); g.globalCompositeOperation='source-in'; g.fillStyle=color; g.fillRect(0,0,c.width,c.height);
+  m.set(color,c); return c;
+}
+
+/* =========================================================
+   TEXTUUR TEKENEN
+   ========================================================= */
+let assortiIdx = 0;
+function currentBalloonHex(){
+  if(S.color[1]!=='multi') return S.color[1];
+  const pool = colorList().filter(c=>c[1]!=='multi' && c[0]!=='Clear');
+  return pool[assortiIdx % pool.length][1];
+}
+function frontMask(){ return S.mode==='text' ? textMask.front : (S.front.mask || textMask.front); }
+function backMask(){
+  if(S.side==='een') return null;
+  if(S.side==='twee') return frontMask();
+  return S.mode==='text' ? textMask.back : (S.back.mask || textMask.back);
+}
+const textMask = {front:null, back:null};
+function rebuildText(){ textMask.front = makeMaskFromText(S.textFront); textMask.back = makeMaskFromText(S.textBack); }
+
+function placeRect(mask, uCenter, sx, sy){
+  const a = mask.width/mask.height;
+  let w = Math.min(MAX_W, MAX_H*a), h = w/a;
+  const pw = w*KX*sx, ph = h*KY*sy;
+  return {x:uCenter*TEX_W*sx - pw/2, y:(1-V_C)*TEX_H*sy - ph/2, w:pw, h:ph};
+}
+function drawFace(g, mask, color, sx, sy, uCenters){
+  const t = tinted(mask, color);
+  for(const u of uCenters){ const r=placeRect(mask,u,sx,sy); g.drawImage(t, r.x, r.y, r.w, r.h); }
+}
+function paint(){
+  const hex = currentBalloonHex(), ink = inkHex();
+  const f = FIN[finishKey()];
+  const metalInk = S.ink[0]==='Goud' || S.ink[0]==='Zilver';
+  // kleur
+  const g = colCan.getContext('2d');
+  g.globalCompositeOperation='source-over'; g.fillStyle=hex; g.fillRect(0,0,TEX_W,TEX_H);
+  const fm = frontMask(), bm = backMask();
+  if(fm) drawFace(g, fm, ink, 1, 1, [.5]);
+  if(bm) drawFace(g, bm, ink, 1, 1, [0, 1]);
+  // props: R transmissie, G ruwheid, B metaal
+  const p = propCan.getContext('2d'), sx=PROP_W/TEX_W, sy=PROP_H/TEX_H;
+  const c255 = v=>Math.round(Math.max(0,Math.min(1,v))*255);
+  p.fillStyle=`rgb(${c255(f.trans||0)},${c255(f.rough)},${c255(f.metal)})`; p.fillRect(0,0,PROP_W,PROP_H);
+  const inkProps = `rgb(0,${c255(metalInk?.34:.62)},${c255(metalInk?.65:0)})`;
+  if(fm) drawFace(p, fm, inkProps, sx, sy, [.5]);
+  if(bm) drawFace(p, bm, inkProps, sx, sy, [0, 1]);
+  colTex.needsUpdate = true; propTex.needsUpdate = true;
+
+  // materiaal
+  mat.transmission = f.trans ? 1 : 0;
+  mat.clearcoat = f.cc; mat.clearcoatRoughness = f.ccr;
+  mat.sheen = f.sheen||0; mat.sheenRoughness = f.sheenR||.5; mat.sheenColor.set(0xffffff);
+  mat.iridescence = f.irid||0; mat.iridescenceIOR = 1.4;
+  mat.envMapIntensity = f.env||1;
+  if(f.emis){ mat.emissive.set(hex); mat.emissiveIntensity=f.emis; } else { mat.emissive.set(0x000000); mat.emissiveIntensity=0; }
+  mat.needsUpdate = true;
+  knotMat.color.set(hex); knotMat.roughness = Math.min(.9,f.rough+.08); knotMat.metalness = f.metal; knotMat.clearcoat=f.cc;
+  knotMat.transmission = f.trans?.9:0; knotMat.thickness=.2;
+  knotMat.needsUpdate = true;
+}
+
+/* =========================================================
+   CAMERA: voor/achter, draaien
+   ========================================================= */
+let tween=null, resumeT=null;
+function setSpin(on){ S.spin=on; controls.autoRotate=on; $('bSpin').setAttribute('aria-pressed',on); }
+function turnTo(theta){
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  let from = sph.theta, d = theta - from;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  const wasSpin = controls.autoRotate; controls.autoRotate=false;
+  tween = {t0:performance.now(), dur:750, from, d, sph, wasSpin};
+}
+function stepTween(now){
+  if(!tween) return;
+  const k = Math.min(1,(now-tween.t0)/tween.dur), e = k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+  const s = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  s.theta = tween.from + tween.d*e;
+  camera.position.copy(new THREE.Vector3().setFromSpherical(s).add(controls.target));
+  if(k>=1){ tween=null; }
+}
+$('bFront').onclick = ()=>{ setSpin(false); turnTo(0); };
+$('bBack').onclick  = ()=>{ setSpin(false); turnTo(Math.PI); };
+$('bSpin').onclick  = ()=>setSpin(!S.spin);
+controls.addEventListener('start', ()=>{ tween=null; clearTimeout(resumeT); controls.autoRotate=false; });
+controls.addEventListener('end', ()=>{ clearTimeout(resumeT); if(S.spin) resumeT=setTimeout(()=>{ if(S.spin) controls.autoRotate=true; }, 4000); });
+S.spin = true;
+
+$('bShot').onclick = ()=>{
+  renderer.render(scene,camera);
+  const a=document.createElement('a'); a.download='mijn-ballon.png'; a.href=renderer.domElement.toDataURL('image/png'); a.click();
+};
+
+/* =========================================================
+   RENDERLUS
+   ========================================================= */
+function resize(){
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width/r.height;
+  const narrow = r.width/r.height < .8;
+  camera.fov = r.height < 480 ? 36 : (narrow ? 33 : 27);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+let lastSide = '';
+const clock = new THREE.Clock();
+let assortiT = 0;
+renderer.setAnimationLoop(now=>{
+  const t = clock.getElapsedTime(), dt = clock.getDelta();
+  group.position.y = Math.sin(t*.9)*.06;
+  group.rotation.z = Math.sin(t*.6)*.025;
+  group.rotation.x = Math.sin(t*.45)*.02;
+  shadow.material.opacity = .9 - (group.position.y+.06)*2.5;
+  stepTween(now);
+  controls.update();
+  // welke kant kijkt naar ons?
+  const off = camera.position.clone().sub(controls.target);
+  const az = Math.atan2(off.x, off.z);
+  const side = Math.abs(az) > Math.PI/2 ? 'back' : 'front';
+  if(side!==lastSide){
+    lastSide=side;
+    const chip=$('sideChip');
+    chip.textContent = side==='back' ? (S.side==='een'?'Achterkant (onbedrukt)':'Achterkant') : 'Voorkant';
+    chip.classList.toggle('back', side==='back');
+  }
+  if(S.color[1]==='multi' && t-assortiT>1.4){ assortiT=t; assortiIdx++; paint(); }
+  renderer.render(scene,camera);
+});
+
+/* =========================================================
+   UI
+   ========================================================= */
+function btn(el, attrs, html){ const b=document.createElement(el); Object.assign(b,attrs); if(html!=null) b.innerHTML=html; return b; }
+
+function renderTypes(){
+  const box=$('types'); box.innerHTML='';
+  const types=[
+    ['pastel','Pastel',`${C_PASTEL.length-1} kleuren + assorti`, ['#D7262E','#79C3E8','#F6E15A','#A9CF5A']],
+    ['metallic','Metallic',`${C_METALLIC.length-1} kleuren + assorti`, ['#C9A43C','#B9BCC2','#C8277A','#1E4FA8']],
+    ['sempertex','Sempertex',`${Object.keys(SEMP).length} reeksen`, ['#F6B3C8','#C49B38','#EEF3F6','#52F25A']]
+  ];
+  for(const [k,label,sub,dots] of types){
+    const b=btn('button',{className:'card'},`<div class="dotrow">${dots.map(c=>`<i style="background:${c}"></i>`).join('')}</div><b>${label}</b><span>${sub}</span>`);
+    b.setAttribute('aria-pressed', S.type===k);
+    b.onclick=()=>{ if(S.type===k) return; S.type=k; S.color=colorList()[0]; keepQty(); renderAll(); paint(); };
+    box.append(b);
+  }
+  const sr=$('series'); sr.hidden = S.type!=='sempertex'; sr.innerHTML='';
+  if(S.type==='sempertex') for(const s of Object.keys(SEMP)){
+    const b=btn('button',{className:'chip'},s); b.setAttribute('aria-pressed',S.series===s);
+    b.onclick=()=>{ S.series=s; S.color=SEMP[s].c[0]; keepQty(); renderAll(); paint(); };
+    sr.append(b);
+  }
+  $('pType').textContent = S.type==='sempertex' ? `Sempertex · ${S.series}` : (S.type==='pastel'?'Pastel':'Metallic');
+}
+function renderColors(){
+  const box=$('colors'); box.innerHTML='';
+  const shiny = ['metallic','pearl','reflex','silk'].includes(finishKey()) || S.type==='metallic';
+  for(const c of colorList()){
+    const b=btn('button',{className:'sw'+(shiny?' shine':'')+(c[0]==='Clear'?' clear':'')+(c[1]==='multi'?' multi':''), title:c[0]});
+    if(c[1]!=='multi' && c[0]!=='Clear') b.style.backgroundColor=c[1];
+    b.setAttribute('aria-label',c[0]); b.setAttribute('aria-pressed',S.color===c);
+    b.onclick=()=>{ S.color=c; renderColors(); renderTypes(); checkContrast(); updateTexts(); paint(); };
+    box.append(b);
+  }
+  $('pColor').textContent = S.color[0];
+}
+function renderInks(){
+  const box=$('inks'); box.innerHTML='';
+  for(const c of INKS){
+    const b=btn('button',{className:'sw'+(c[1]==='custom'?' custom':'')+((c[0]==='Goud'||c[0]==='Zilver')?' shine':''), title:c[0]});
+    if(c[1]!=='custom') b.style.backgroundColor=c[1];
+    b.setAttribute('aria-label',c[0]); b.setAttribute('aria-pressed',S.ink===c);
+    b.onclick=()=>{ S.ink=c; renderInks(); checkContrast(); updateTexts(); paint(); };
+    box.append(b);
+  }
+  $('pInk').textContent = S.ink[0]==='Eigen kleur' ? `Eigen kleur ${$('customCode').value||''}`.trim() : S.ink[0];
+  $('customRow').classList.toggle('on', S.ink[1]==='custom');
+}
+$('customColor').oninput = e=>{ S.customHex=e.target.value; checkContrast(); paint(); };
+$('customCode').oninput = ()=>{ renderInks(); updateTexts(); };
+
+function renderSides(){
+  const box=$('sides'); box.innerHTML='';
+  const base = tableFor('een'), q=S.qty;
+  const opts=[['een','Eenzijdig','Opdruk op één kant'],['twee','Tweezijdig','Zelfde opdruk voor en achter'],['anders','2-zijdig anders','Andere opdruk op de achterkant']];
+  for(const [k,label,sub] of opts){
+    const t=tableFor(k), row=nearestRow(t,q), b0=nearestRow(base,q);
+    const delta = row[1]-b0[1];
+    const b=btn('button',{className:'card'},`<b>${label}</b><span>${sub}</span><span class="delta">${k==='een'?'Basisprijs':'+ '+eur(vat(delta))}</span>`);
+    b.setAttribute('aria-pressed',S.side===k);
+    b.onclick=()=>{
+      const prev=S.side; S.side=k; keepQty(); renderAll(); paint();
+      if(k!=='een' && prev==='een'){ setSpin(false); turnTo(Math.PI); setTimeout(()=>turnTo(0),2200); }
+      if(k==='anders' && S.mode==='logo') setTimeout(()=>$('slots').lastElementChild?.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+    };
+    box.append(b);
+  }
+}
+function nearestRow(t,q){ let r=t[0]; for(const x of t) if(x[0]<=q) r=x; return r; }
+function keepQty(){ const t=table(); const r=nearestRow(t,S.qty); S.qty=r[0]; }
+const vat = v => S.excl ? v/1.21 : v;
+
+function renderSlots(){
+  const box=$('slots'); box.innerHTML='';
+  const faces = S.side==='anders' ? [['front','Voorkant'],['back','Achterkant']] : [['front', S.side==='twee'?'Voor- en achterkant':'Voorkant']];
+  for(const [face,label] of faces){
+    const wrapEl=document.createElement('div');
+    const l=btn('div',{className:'slot-l'},label); wrapEl.append(l);
+    if(S.mode==='text'){
+      const ta=btn('textarea',{className:'txt',rows:2,maxLength:42,value: face==='front'?S.textFront:S.textBack});
+      ta.oninput=()=>{ if(face==='front') S.textFront=ta.value; else S.textBack=ta.value; rebuildText(); paint(); };
+      wrapEl.append(ta);
+    } else {
+      const st=S[face];
+      const d=btn('label',{className:'drop'});
+      const thumb=btn('div',{className:'thumb'});
+      if(st.mask){ const tc=tinted(st.mask, '#1D1D1B'); const c=document.createElement('canvas'); const sc=Math.min(56/tc.width,56/tc.height); c.width=Math.max(1,tc.width*sc); c.height=Math.max(1,tc.height*sc); c.getContext('2d').drawImage(tc,0,0,c.width,c.height); thumb.append(c); }
+      else thumb.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="2"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 20h16"/></svg>';
+      const txt=btn('div',{},st.mask?`<div class="t1">${esc(st.name)}</div><div class="t2">Zo komt hij in 1 kleur op de ballon</div>`:(st.name?`<div class="t1">${esc(st.name)}</div><div class="t2">Dit bestand tonen we in de digitale drukproef</div>`:`<div class="t1">Sleep je logo hierheen</div><div class="t2">of klik om te bladeren</div>`));
+      const inp=btn('input',{type:'file',accept:'.jpg,.jpeg,.png,.svg,.webp,.psd,.zip,.pdf'});
+      inp.onchange=()=>inp.files[0]&&loadFile(face,inp.files[0]);
+      d.append(thumb,txt,inp);
+      if(st.mask){
+        const inv=btn('span',{className:'inv'},`<input type="checkbox" ${st.invert?'checked':''}> omkeren`);
+        inv.onclick=e=>{ e.preventDefault(); e.stopPropagation(); st.invert=!st.invert; if(st.raw){ st.mask=makeMaskFromImage(st.raw,st.invert); } renderSlots(); paint(); };
+        d.append(inv);
+      }
+      ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault(); d.classList.add('over');}));
+      ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault(); d.classList.remove('over');}));
+      d.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) loadFile(face,f); });
+      wrapEl.append(d);
+    }
+    box.append(wrapEl);
+  }
+}
+const esc = s => s.replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function loadFile(face, file){
+  const st=S[face]; st.name=file.name; st.invert=false;
+  if(!/^image\//.test(file.type)){ st.mask=null; st.raw=null; renderSlots(); paint(); toast('Dit bestand kunnen we hier niet tonen. Je ziet het terug in de digitale drukproef die je van ons krijgt.'); return; }
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{ st.raw=img; st.mask=makeMaskFromImage(img,false); if(!st.mask) toast('We vonden geen opdruk in dit bestand. Probeer “omkeren” of een andere versie van je logo.'); renderSlots(); paint(); setSpin(false); turnTo(face==='back'?Math.PI:0); };
+  img.onerror=()=>{ st.mask=null; renderSlots(); toast('Dit bestand konden we niet openen.'); };
+  img.src=url;
+}
+$('tLogo').onclick=()=>{ S.mode='logo'; $('tLogo').setAttribute('aria-pressed',true); $('tText').setAttribute('aria-pressed',false); renderSlots(); paint(); };
+$('tText').onclick=()=>{ S.mode='text'; $('tText').setAttribute('aria-pressed',true); $('tLogo').setAttribute('aria-pressed',false); if(S.textFront==='Jouw logo') S.textFront='Jouw tekst'; rebuildText(); renderSlots(); paint(); };
+
+/* contrastcheck drukkleur vs ballonkleur */
+function relL(hex){ const n=parseInt(hex.slice(1),16); const ch=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);}); return .2126*ch[0]+.7152*ch[1]+.0722*ch[2]; }
+function contrast(a,b){ const A=relL(a),B=relL(b); return (Math.max(A,B)+.05)/(Math.min(A,B)+.05); }
+function checkContrast(){
+  const w=$('warn');
+  if(S.color[1]==='multi' || S.color[0]==='Clear' || finishKey()==='crystal'){ w.classList.remove('on'); return; }
+  const cr=contrast(S.color[1], inkHex());
+  if(cr<1.7){
+    const best=INKS.filter(i=>i[1]!=='custom').map(i=>[i,contrast(S.color[1],i[1])]).sort((a,b)=>b[1]-a[1])[0][0];
+    w.innerHTML=`${S.ink[0]} op ${S.color[0]} valt bijna weg. Met <button id="fixInk">${best[0].toLowerCase()}</button> is je logo van een afstand te lezen.`;
+    w.classList.add('on');
+    $('fixInk').onclick=()=>{ S.ink=best; renderInks(); checkContrast(); updateTexts(); paint(); };
+  } else w.classList.remove('on');
+}
+
+/* aantal */
+function renderQty(){
+  const t=table(); const idx=Math.max(0,t.findIndex(r=>r[0]===S.qty));
+  const r=$('qty'); r.max=t.length-1; r.value=idx;
+  const ticks=$('ticks'); ticks.innerHTML='';
+  [0,Math.floor((t.length-1)/3),Math.floor(2*(t.length-1)/3),t.length-1].forEach(i=>ticks.append(btn('span',{},fmtQ(t[i][0]))));
+  const body=$('tierBody'); body.innerHTML='';
+  const pp0=t[0][1]/t[0][0], ppMax=pp0;
+  t.forEach(([q,tot])=>{
+    const pp=tot/q, tr=document.createElement('tr'); if(q===S.qty) tr.className='cur';
+    tr.innerHTML=`<td>${fmtQ(q)} stuks</td><td><span class="bar" style="width:${Math.round(pp/ppMax*60)}px"></span>${eur(vat(pp))}</td><td>${eur(vat(tot))}</td>`;
+    tr.onclick=()=>{ S.qty=q; $('need').value=''; $('needNote').textContent=''; renderPrice(); };
+    body.append(tr);
+  });
+}
+$('qty').oninput=e=>{ const t=table(); S.qty=t[+e.target.value][0]; $('need').value=''; $('needNote').textContent=''; renderPrice(); };
+$('need').oninput=e=>{
+  const n=parseInt(e.target.value,10); const t=table(); const note=$('needNote');
+  if(!n||n<1){ note.textContent=''; return; }
+  let row=t.find(r=>r[0]>=n) || t[t.length-1];
+  S.qty=row[0]; renderPrice();
+  if(n>t[t.length-1][0]) note.textContent=`Meer dan ${fmtQ(t[t.length-1][0])} stuks? Bel 085-7600475, dan maken we een prijs op maat.`;
+  else note.textContent = row[0]===n ? '' : `We drukken per staffel: je krijgt ${fmtQ(row[0])} stuks, ${fmtQ(row[0]-n)} extra voor reserve.`;
+};
+
+function renderPrice(){
+  const t=table(); const row=t.find(r=>r[0]===S.qty)||t[0]; const [q,tot]=row;
+  const pp=tot/q, pp0=t[0][1]/t[0][0], save=Math.round((1-pp/pp0)*100);
+  const btw = S.excl?'excl. btw':'incl. btw';
+  $('hPP').innerHTML=`${eur(vat(pp))} <small>per ballon</small>`;
+  $('hTot').textContent=`${fmtQ(q)} stuks · ${eur(vat(tot))} ${btw}`;
+  $('hSave').textContent=`Bespaar ${save}%`; $('hSave').style.display = save>0?'':'none';
+  $('qBig').innerHTML=`${fmtQ(q)} <small>stuks</small>`;
+  $('sTot').textContent=eur(vat(tot)); $('sPP').textContent=`${eur(vat(pp))} per ballon · ${btw}`;
+  $('mTot').textContent=eur(vat(tot)); $('mSub').textContent=`${fmtQ(q)} stuks · ${eur(vat(pp))} p/st · ${btw}`;
+  // upsell
+  const i=t.indexOf(row), nx=t[i+1], up=$('upsell');
+  if(nx){
+    const extra=nx[1]-tot, more=nx[0]-q, ppn=nx[1]/nx[0];
+    up.style.display='';
+    up.innerHTML=`<span>Voor <b>${eur(vat(extra))}</b> meer krijg je er <b>${fmtQ(more)}</b> bij. Dan betaal je ${eur(vat(ppn))} per ballon.</span>`;
+    const b=btn('button',{},`Maak er ${fmtQ(nx[0])} van`); b.onclick=()=>{ S.qty=nx[0]; $('need').value=''; $('needNote').textContent=''; renderPrice(); }; up.append(b);
+  } else up.style.display='none';
+  renderQty(); renderSides(); updateTexts();
+}
+function updateTexts(){
+  const sideTxt={een:'eenzijdig',twee:'tweezijdig',anders:'2-zijdig anders'}[S.side];
+  const inkName = S.ink[0]==='Eigen kleur' ? `eigen kleur${$('customCode').value?' '+$('customCode').value:''}` : S.ink[0].toLowerCase();
+  $('stSub').textContent=`33 cm · ${balloonName()} · opdruk in ${inkName}`;
+  $('cfgLine').textContent=`${fmtQ(S.qty)} × ${balloonName()}, opdruk in ${inkName}, ${sideTxt}.`;
+  lastSide='';
+}
+$('bIncl').onclick=()=>{ S.excl=false; $('bIncl').setAttribute('aria-pressed',true); $('bExcl').setAttribute('aria-pressed',false); renderPrice(); };
+$('bExcl').onclick=()=>{ S.excl=true; $('bExcl').setAttribute('aria-pressed',true); $('bIncl').setAttribute('aria-pressed',false); renderPrice(); };
+
+/* levering: 3 tot 5 werkdagen na akkoord */
+function addWorkdays(d,n){ const x=new Date(d); while(n>0){ x.setDate(x.getDate()+1); const w=x.getDay(); if(w!==0&&w!==6) n--; } return x; }
+const dfmt = d => d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+{ const now=new Date(); $('deliv').innerHTML=`Akkoord op je drukproef vandaag? Dan heb je je ballonnen tussen <b>${dfmt(addWorkdays(now,3))}</b> en <b>${dfmt(addWorkdays(now,5))}</b> in huis. Eerder nodig? Bel 085-7600475.`; }
+
+/* winkelwagen (prototype) */
+function addToCart(){
+  const hasPrint = S.mode==='text' || S.front.name;
+  if(!hasPrint){ toast('Upload eerst je logo of typ je tekst bij stap 3.'); $('slots').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if(S.side==='anders' && S.mode==='logo' && !S.back.name){ toast('Je koos een andere opdruk op de achterkant. Upload die nog bij stap 3.'); $('slots').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  toast(`Testversie: ${$('cfgLine').textContent} Totaal ${$('sTot').textContent}.`);
+}
+$('cta').onclick=addToCart; $('mCta').onclick=addToCart;
+let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),4200); }
+
+function renderAll(){ renderTypes(); renderColors(); renderInks(); renderSlots(); renderPrice(); checkContrast(); }
+
+/* start */
+await document.fonts.load('800 200px "Lexend Deca"').catch(()=>{});
+rebuildText();
+renderAll();
+resize();
+paint();
+$('loading').remove();
+</script>
+</body>
+</html>
