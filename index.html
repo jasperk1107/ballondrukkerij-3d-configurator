@@ -1110,13 +1110,14 @@ let urlT;
 function writeURL(){
   clearTimeout(urlT); urlT=setTimeout(()=>{
     const q=new URLSearchParams(location.search);
+    const hadQty=q.has('aantal');
     ['ballon','reeks','kleur','druk','zijde','aantal','tekst'].forEach(k=>q.delete(k));
     if(S.done.has(1)){ q.set('ballon',S.type); if(S.type==='sempertex') q.set('reeks',slug(S.series)); }
     if(S.done.has(2)) q.set('kleur',slug(S.color[0]));
     if(S.done.has(3) && S.mode==='text') q.set('tekst',S.textFront.trim());
     if(S.done.has(4) && S.ink[1]!=='custom') q.set('druk',slug(S.ink[0]));
     if(S.done.has(5)) q.set('zijde',S.side);
-    if(S.done.has(6)) q.set('aantal',S.qty);
+    if(S.done.has(6) || hadQty) q.set('aantal',S.qty);
     const u=location.pathname+(q.toString()?'?'+q.toString():'');
     if(u!==location.pathname+location.search) history.replaceState(null,'',u);
   },250);
