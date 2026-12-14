@@ -1,5 +1,6 @@
 #!/bin/sh
-# Kopieert de configurator uit prospects/ en zet hem live op GitHub Pages.
 cd "$(dirname "$0")"
-cp "../../prospects/ballondrukkerij/3d-configurator/index.html" index.html
+SRC="../../prospects/ballondrukkerij/3d-configurator"
+cp "$SRC/index.html" index.html
+mkdir -p bg && cp "$SRC/bg/meadow_2.hdr" bg/
 git add -A && git commit -m "${1:-Configurator bijwerken}" && git push

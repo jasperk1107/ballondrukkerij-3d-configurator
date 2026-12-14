@@ -33,6 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .stage canvas:active{cursor:grabbing}
 .st-top{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.st-top>div:first-child{background:rgba(255,255,255,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:12px;padding:8px 12px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
 .st-title{font-family:"Lexend Deca";font-weight:600;font-size:15px}
 .st-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
 .side-chip{pointer-events:none;background:#1D1D1B;color:#fff;font-size:12px;font-weight:600;padding:6px 11px;border-radius:99px;letter-spacing:.02em;transition:background .2s}
@@ -47,19 +48,35 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* ---------- panel ---------- */
 .panel{min-width:0}
-.eyebrow{font-size:13px;color:var(--muted);margin:4px 0 6px}
-h1{font-size:34px;line-height:1.15;margin:0 0 14px;font-weight:600}
-.pricehead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px 18px;background:var(--green-l);border-radius:var(--radius);margin-bottom:22px}
-.pricehead .pp{font-family:"Lexend Deca";font-size:30px;font-weight:600;color:var(--green-d)}
-.pricehead .pp small{font-size:16px;font-weight:500}
-.pricehead .tot{font-size:14px;color:#3d4a2b}
-.pricehead .save{margin-left:auto;font-size:12.5px;font-weight:700;color:#fff;background:var(--green);padding:4px 10px;border-radius:99px}
+.lead{font-size:14px;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.15;margin:4px 0 6px;font-weight:600}
+.from{font-family:"Lexend Deca";font-size:16px;font-weight:600;color:var(--green-d);margin:0 0 22px}
 
-.step{border-top:1px solid var(--line);padding:18px 0}
-.step-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.num{width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;flex:none}
-.step-h h3{font-size:17px;font-weight:600;margin:0}
-.step-h .picked{margin-left:auto;font-size:13px;color:var(--muted);text-align:right}
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{border:1px solid var(--line);border-radius:14px;background:#fff;transition:box-shadow .25s,border-color .25s,background .25s}
+.step.active{border-color:#D3D3CB;box-shadow:0 8px 28px rgba(0,0,0,.07)}
+.step.locked{background:#FAFAF8;border-color:#EEEEE8}
+.step-h{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:15px 18px;cursor:pointer;min-height:56px}
+.step-h:focus-visible{outline:2px solid var(--green);outline-offset:-2px;border-radius:14px}
+.step.locked .step-h{cursor:default}
+.num{width:26px;height:26px;border-radius:50%;background:#E9E9E3;color:#8A8A83;font-size:12.5px;font-weight:700;display:grid;place-items:center;flex:none;transition:background .2s,color .2s}
+.step.active .num{background:var(--ink);color:#fff}
+.step.done .num{background:var(--green);color:#fff}
+.st{font-family:"Lexend Deca";font-weight:600;font-size:16px}
+.step.locked .st{color:#A3A39C;font-weight:500}
+.st{white-space:nowrap}
+.val{margin-left:auto;min-width:0;font-size:14px;color:var(--ink);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.val i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:7px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.edit{font-size:13px;font-weight:700;color:var(--green-d);text-decoration:underline;text-underline-offset:3px;flex:none}
+.step.active .val,.step.active .edit,.step.locked .edit,.step.locked .val{display:none}
+.step-b{display:none;padding:2px 18px 18px}
+.step.active .step-b{display:block;animation:open .28s ease}
+@keyframes open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.step-act{display:flex;align-items:center;gap:16px;margin-top:16px}
+.nextbtn{border:0;background:var(--ink);color:#fff;font:600 14px "Lexend Deca";padding:11px 20px;border-radius:10px}
+.nextbtn:disabled{background:#D9D9D3;cursor:not-allowed}
+.linkbtn{border:0;background:none;padding:0;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.sel-name{font-size:13px;color:var(--muted);margin-top:10px}
 
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .card{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;transition:border-color .15s,box-shadow .15s}
@@ -132,7 +149,31 @@ input[type=range]{width:100%;accent-color:var(--green);margin:10px 0 2px}
 .tiers tr{cursor:pointer}
 .tiers .bar{display:inline-block;height:6px;border-radius:3px;background:var(--green);vertical-align:middle;margin-right:6px;opacity:.55}
 
-.sumbox{margin-top:8px;border:1.5px solid var(--ink);border-radius:var(--radius);padding:16px 18px}
+
+.qlist{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.qrow{position:relative;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:6px 14px;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:13px 16px;font:inherit;transition:border-color .15s,box-shadow .15s}
+.qrow:hover{border-color:#C9C9C0}
+.qrow[aria-pressed="true"]{border-color:var(--green);box-shadow:0 0 0 1px var(--green);background:var(--green-l)}
+.qrow .q{font-weight:700;font-size:15px}
+.qrow .pp{font-size:13.5px;color:var(--muted)}
+.qrow .sv{font-weight:700;font-size:13.5px;color:var(--green-d)}
+.qrow .tt{font-weight:700;font-size:14.5px;min-width:78px;text-align:right}
+.qrow .pop{position:absolute;top:-10px;left:12px;background:var(--green);color:#fff;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px}
+.qrow.pop-row{margin-top:8px}
+.qmore{margin:10px 0 0}
+.own{margin-top:16px;border-top:1px solid #F0F0EB;padding-top:14px}
+.own-l{font-size:13.5px;font-weight:700;margin-bottom:8px}
+.own-row{display:flex}
+.own-row input{flex:1;min-width:0;border:1.5px solid var(--line);border-right:0;border-radius:10px 0 0 10px;padding:11px 12px;font:15px "Open Sans"}
+.own-row input:focus{outline:none;border-color:var(--green)}
+.own-row button{border:0;background:var(--ink);color:#fff;font:600 14px "Lexend Deca";padding:0 16px;border-radius:0 10px 10px 0;white-space:nowrap}
+.need-note{font-size:12.5px;color:var(--green-d);margin-top:8px;line-height:1.45}
+.need-note:empty{display:none}
+.usps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:9px;font-size:14px;line-height:1.4}
+.usps li{display:flex;gap:10px;align-items:flex-start}
+.usps svg{flex:none;margin-top:1px}
+.usps .intro{font-size:13px;color:var(--muted)}
+.sumbox{margin-top:16px;border:1.5px solid var(--ink);border-radius:var(--radius);padding:16px 18px}
 .sum-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .sum-row .l{font-size:14px;color:var(--muted)}
 .sum-total{font-family:"Lexend Deca";font-size:28px;font-weight:700}
@@ -155,8 +196,14 @@ input[type=range]{width:100%;accent-color:var(--green);margin:10px 0 2px}
   .sides .card{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center}
   .sides .card b{grid-column:1}.sides .card span{grid-column:1}
   .sides .card .delta{grid-column:2;grid-row:1/3;margin:0}
-  .upsell{flex-wrap:wrap}.upsell button{margin-left:0}
-  .st-title{font-size:14px}
+  .qrow{grid-template-columns:1fr auto;padding:12px 14px}
+  .qrow .pp{grid-column:1;grid-row:2}.qrow .sv{grid-column:2;grid-row:2;text-align:right}
+  .qrow .tt{grid-column:2;grid-row:1}
+  .val{max-width:46%}
+  .st-title{display:none}
+  .st-sub{margin:0;color:var(--ink);font-size:12px}
+  .st-top>div:first-child{padding:6px 10px;border-radius:99px;max-width:68%}
+  .st-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .st-bottom{bottom:10px}
   .panel{padding:18px 18px 0}
   h1{font-size:26px}
@@ -202,74 +249,70 @@ input[type=range]{width:100%;accent-color:var(--green);margin:10px 0 2px}
 
   <!-- configurator -->
   <section class="panel">
-    <div class="eyebrow">Ballonnen met logo · 33 cm · biologisch afbreekbaar latex</div>
+    <div class="lead">Ballonnen met logo · 33 cm · biologisch afbreekbaar latex</div>
     <h1>Bedrukte ballonnen 1 kleur</h1>
+    <div class="from" id="from">Vanaf € 0,11 per ballon</div>
 
-    <div class="pricehead" aria-live="polite">
-      <div class="pp" id="hPP">€ 0,92 <small>per ballon</small></div>
-      <div class="tot" id="hTot">100 stuks · € 91,86 incl. btw</div>
-      <div class="save" id="hSave">Bespaar 59%</div>
-    </div>
-
-    <!-- 1 ballon -->
-    <div class="step">
-      <div class="step-h"><span class="num">1</span><h3>Kies je ballon</h3><span class="picked" id="pType"></span></div>
-      <div class="cards" id="types"></div>
-      <div class="chips" id="series" hidden></div>
-    </div>
-
-    <!-- 2 kleur -->
-    <div class="step">
-      <div class="step-h"><span class="num">2</span><h3>Kies je ballonkleur</h3><span class="picked" id="pColor"></span></div>
-      <div class="swatches" id="colors"></div>
-    </div>
-
-    <!-- 3 opdruk -->
-    <div class="step">
-      <div class="step-h"><span class="num">3</span><h3>Jouw opdruk</h3></div>
-      <div class="print-tabs" role="group" aria-label="Soort opdruk">
-        <button id="tLogo" aria-pressed="true">Logo uploaden</button>
-        <button id="tText" aria-pressed="false">Tekst typen</button>
+    <div class="steps">
+    <section class="step locked" data-step="1">
+      <button class="step-h" type="button"><span class="num">1</span><span class="st">Kies je ballon</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="cards" id="types"></div>
+        <div class="chips" id="series" hidden></div>
       </div>
-      <div class="slots" id="slots"></div>
-      <div class="note">Formaat: .jpg .png .svg .psd .zip .pdf. Je logo wordt zo groot mogelijk op de ballon gedrukt. In het voorbeeld zie je meteen hoe het er in 1 kleur uitziet.</div>
-    </div>
-
-    <!-- 4 drukkleur -->
-    <div class="step">
-      <div class="step-h"><span class="num">4</span><h3>Kies je drukkleur</h3><span class="picked" id="pInk"></span></div>
-      <div class="swatches" id="inks"></div>
-      <div class="custom-row" id="customRow">
-        <input type="color" id="customColor" value="#E30613" aria-label="Eigen drukkleur voor het voorbeeld">
-        <input type="text" id="customCode" placeholder="Pantone- of kleurcode (optioneel)">
+    </section>
+    <section class="step locked" data-step="2">
+      <button class="step-h" type="button"><span class="num">2</span><span class="st">Kies je ballonkleur</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="swatches" id="colors"></div>
+        <div class="sel-name" id="colorName"></div>
       </div>
-      <div class="warn" id="warn"></div>
-    </div>
-
-    <!-- 5 bedrukking -->
-    <div class="step">
-      <div class="step-h"><span class="num">5</span><h3>Kies de bedrukking</h3></div>
-      <div class="sides" id="sides"></div>
-    </div>
-
-    <!-- 6 aantal -->
-    <div class="step">
-      <div class="step-h"><span class="num">6</span><h3>Kies het aantal</h3></div>
-      <div class="qty-top">
-        <div class="qty-big" id="qBig">100 <small>stuks</small></div>
-        <label class="need">Hoeveel heb je nodig? <input type="number" min="1" inputmode="numeric" id="need" placeholder="bijv. 120"></label>
+    </section>
+    <section class="step locked" data-step="3">
+      <button class="step-h" type="button"><span class="num">3</span><span class="st">Jouw opdruk</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="print-tabs" role="group" aria-label="Soort opdruk">
+          <button id="tLogo" aria-pressed="true">Logo uploaden</button>
+          <button id="tText" aria-pressed="false">Tekst typen</button>
+        </div>
+        <div class="slots" id="slots"></div>
+        <div class="note">Formaat: .jpg .png .svg .psd .zip .pdf. Je logo wordt zo groot mogelijk op de ballon gedrukt.</div>
+        <div class="step-act"><button class="nextbtn" id="next3" disabled>Volgende</button><button class="linkbtn" id="later3">Geen logo bij de hand? Mail het later</button></div>
       </div>
-      <input type="range" id="qty" min="0" max="15" step="1" value="3" aria-label="Aantal ballonnen">
-      <div class="ticks" id="ticks"></div>
-      <div class="need-note" id="needNote"></div>
-      <div class="upsell" id="upsell"></div>
-      <details class="tiers">
-        <summary>Alle staffelprijzen bekijken</summary>
-        <table><thead><tr><th>Aantal</th><th>Per ballon</th><th>Totaal</th></tr></thead><tbody id="tierBody"></tbody></table>
-      </details>
+    </section>
+    <section class="step locked" data-step="4">
+      <button class="step-h" type="button"><span class="num">4</span><span class="st">Kies je drukkleur</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="swatches" id="inks"></div>
+        <div class="custom-row" id="customRow">
+          <input type="color" id="customColor" value="#E30613" aria-label="Eigen drukkleur voor het voorbeeld">
+          <input type="text" id="customCode" placeholder="Pantone- of kleurcode (optioneel)">
+        </div>
+        <div class="warn" id="warn"></div>
+        <div class="step-act" id="act4" hidden><button class="nextbtn" id="next4">Volgende</button></div>
+      </div>
+    </section>
+    <section class="step locked" data-step="5">
+      <button class="step-h" type="button"><span class="num">5</span><span class="st">Kies de bedrukking</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="sides" id="sides"></div>
+      </div>
+    </section>
+    <section class="step locked" data-step="6">
+      <button class="step-h" type="button"><span class="num">6</span><span class="st">Kies het aantal</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="qlist" id="qlist" role="group" aria-label="Aantal ballonnen"></div>
+        <button class="linkbtn qmore" id="qMore" type="button">Meer aantallen tonen</button>
+        <div class="own">
+          <div class="own-l">Vul zelf een aantal in</div>
+          <div class="own-row"><input type="number" id="need" min="1" inputmode="numeric" placeholder="Bijv. 120"><button type="button" id="needOk">Bevestig aantal</button></div>
+          <div class="need-note" id="needNote"></div>
+        </div>
+      </div>
+    </section>
     </div>
 
-    <div class="sumbox">
+    <div class="sumbox" id="sumbox" hidden>
       <div class="sum-row">
         <span class="l">Totaal</span>
         <div class="btw" role="group" aria-label="Prijzen tonen">
@@ -285,6 +328,14 @@ input[type=range]{width:100%;accent-color:var(--green);margin:10px 0 2px}
         <span id="deliv"></span>
       </div>
     </div>
+    <ul class="usps">
+      <li class="intro">Geen logo bij de hand? Mail het na je bestelling naar info@ballondrukkerij.nl.</li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span><b>Digitale drukproef</b> ter goedkeuring, pas daarna drukken we</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span><b>In 3 tot 5 werkdagen geleverd</b> na akkoord op je drukproef</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span><b>Eigen drukkerij</b> in Dronten, je belt direct met je drukker</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span><b>100% biologisch afbreekbaar</b> latex</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span><b>5,0 uit 54 Google-reviews</b></span></li>
+    </ul>
   </section>
 </div>
 
@@ -298,6 +349,7 @@ input[type=range]{width:100%;accent-color:var(--green);margin:10px 0 2px}
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 /* =========================================================
    DATA: staffelprijzen (incl. btw) zoals op ballondrukkerij.nl, 14-12-2026
@@ -405,6 +457,17 @@ const scene = new THREE.Scene();
 }
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+/* buiten: panorama (Poly Haven, CC0) als achtergrond én als licht/reflectie */
+const QS = new URLSearchParams(location.search);
+const BG = (QS.get('bg')||'meadow_2').replace(/[^a-z0-9_]/g,'');
+const BG_ROT = parseFloat(QS.get('rot')||'0');
+new RGBELoader().load(`bg/${BG}.hdr`, tex=>{
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  scene.background = tex; scene.environment = tex;
+  scene.backgroundBlurriness = .09; scene.backgroundIntensity = 1; scene.environmentIntensity = .85;
+  scene.backgroundRotation.y = BG_ROT; scene.environmentRotation.y = BG_ROT;
+  shadow.visible = false;
+}, undefined, ()=>{});   // lukt laden niet (bijv. file://), dan blijft de studio staan
 
 const camera = new THREE.PerspectiveCamera(27, 1, 0.1, 100);
 camera.position.set(0, 0.1, 7.8);
@@ -475,6 +538,55 @@ const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 120, .007, 6), new T
 const group = new THREE.Group();
 group.add(balloon, knot, ribbon);
 scene.add(group);
+
+/* tros: bij grotere aantallen komen er ballonnen bij, met de touwtjes in één knoop */
+const GATHER = new THREE.Vector3(.03, yK-1.45, 0);
+const SPOTS = [ // x, y, z, kanteling, draai
+  [-1.22,.28,-1.0,.2,.55],[1.22,.22,-1.05,-.2,-.45],[-.58,.98,-1.95,.1,.95],
+  [.62,1.02,-1.9,-.1,-.85],[-1.9,-.2,-2.1,.3,1.35],[1.9,-.15,-2.15,-.3,-1.25]];
+const bunch = SPOTS.map(([x,y,z,rz,ry])=>{
+  const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.set(0,ry,rz,'ZYX');
+  g.add(new THREE.Mesh(geo,mat), new THREE.Mesh(knot.geometry,knotMat));
+  g.updateMatrix();
+  const kp=new THREE.Vector3(0,yK,0).applyMatrix4(g.matrix);
+  const mid=kp.clone().lerp(GATHER,.5); mid.y-=.06;
+  const str=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([kp,mid,GATHER]),40,.006,5), ribbon.material);
+  g.scale.setScalar(.001); g.visible=false; str.visible=false;
+  return {g,str,s:0,on:false};
+});
+const tie = new THREE.Mesh(new THREE.SphereGeometry(.025,12,8), ribbon.material); tie.position.copy(GATHER); tie.visible=false;
+bunch.forEach(b=>group.add(b.g,b.str)); group.add(tie);
+const BUNCH_DIST=[7.8,10.6,11.4,12.2,12.8,13.6,14.4];
+let dolly=null;
+function extrasFor(q){ return q<50?0 : q<100?1 : q<150?2 : q<250?3 : q<500?4 : q<1000?5 : 6; }
+let lastN=-1;
+function setBunch(){
+  const n=extrasFor(S.qty);
+  if(n===lastN) return; lastN=n;
+  bunch.forEach((b,i)=>b.on = i<n);
+  tie.visible = n>0;
+  const to=BUNCH_DIST[n], from=camera.position.distanceTo(controls.target);
+  const ty = n>0 ? -.12 : -.42;
+  controls.minDistance = Math.min(4.6, to*.6); controls.maxDistance = to*1.25;
+  if(Math.abs(to-from)>.05 || Math.abs(ty-controls.target.y)>.01) dolly={t0:performance.now(),dur:900,from,to,fy:controls.target.y,ty};
+}
+function stepBunch(dt){
+  for(const b of bunch){
+    const goal=b.on?1:0; if(b.s===goal) continue;
+    b.s = goal>b.s ? Math.min(1,b.s+dt*2.6) : Math.max(0,b.s-dt*3.5);
+    const e = b.s<1 ? 1-Math.pow(1-b.s,3)*(1-2.2*b.s*(1-b.s)) : 1;   // klein veertje
+    b.g.scale.setScalar(Math.max(.001,e)); b.g.visible=b.s>0; b.str.visible=b.s>.6;
+  }
+}
+function stepDolly(now){
+  if(!dolly) return;
+  const k=Math.min(1,(now-dolly.t0)/dolly.dur), e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+  const dy=(dolly.fy+(dolly.ty-dolly.fy)*e)-controls.target.y;
+  controls.target.y+=dy; camera.position.y+=dy;
+  const dir=camera.position.clone().sub(controls.target).normalize();
+  camera.position.copy(controls.target).addScaledVector(dir, dolly.from+(dolly.to-dolly.from)*e);
+  if(k>=1) dolly=null;
+}
 
 /* zachte schaduw onder de ballon */
 const shCan = Object.assign(document.createElement('canvas'),{width:256,height:256});
@@ -649,12 +761,12 @@ let lastSide = '';
 const clock = new THREE.Clock();
 let assortiT = 0;
 renderer.setAnimationLoop(now=>{
-  const t = clock.getElapsedTime(), dt = clock.getDelta();
+  const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
   group.position.y = Math.sin(t*.9)*.06;
   group.rotation.z = Math.sin(t*.6)*.025;
   group.rotation.x = Math.sin(t*.45)*.02;
   shadow.material.opacity = .9 - (group.position.y+.06)*2.5;
-  stepTween(now);
+  stepTween(now); stepDolly(now); stepBunch(dt);
   controls.update();
   // welke kant kijkt naar ons?
   const off = camera.position.clone().sub(controls.target);
@@ -685,16 +797,15 @@ function renderTypes(){
   for(const [k,label,sub,dots] of types){
     const b=btn('button',{className:'card'},`<div class="dotrow">${dots.map(c=>`<i style="background:${c}"></i>`).join('')}</div><b>${label}</b><span>${sub}</span>`);
     b.setAttribute('aria-pressed', S.type===k);
-    b.onclick=()=>{ if(S.type===k) return; S.type=k; S.color=colorList()[0]; keepQty(); renderAll(); paint(); };
+    b.onclick=()=>{ if(S.type!==k){ S.type=k; S.color=colorList()[0]; keepQty(); renderAll(); paint(); } if(k!=='sempertex') complete(1); else renderSteps(); };
     box.append(b);
   }
   const sr=$('series'); sr.hidden = S.type!=='sempertex'; sr.innerHTML='';
   if(S.type==='sempertex') for(const s of Object.keys(SEMP)){
     const b=btn('button',{className:'chip'},s); b.setAttribute('aria-pressed',S.series===s);
-    b.onclick=()=>{ S.series=s; S.color=SEMP[s].c[0]; keepQty(); renderAll(); paint(); };
+    b.onclick=()=>{ S.series=s; S.color=SEMP[s].c[0]; keepQty(); renderAll(); paint(); complete(1); };
     sr.append(b);
   }
-  $('pType').textContent = S.type==='sempertex' ? `Sempertex · ${S.series}` : (S.type==='pastel'?'Pastel':'Metallic');
 }
 function renderColors(){
   const box=$('colors'); box.innerHTML='';
@@ -703,10 +814,10 @@ function renderColors(){
     const b=btn('button',{className:'sw'+(shiny?' shine':'')+(c[0]==='Clear'?' clear':'')+(c[1]==='multi'?' multi':''), title:c[0]});
     if(c[1]!=='multi' && c[0]!=='Clear') b.style.backgroundColor=c[1];
     b.setAttribute('aria-label',c[0]); b.setAttribute('aria-pressed',S.color===c);
-    b.onclick=()=>{ S.color=c; renderColors(); renderTypes(); checkContrast(); updateTexts(); paint(); };
+    b.onclick=()=>{ S.color=c; renderColors(); renderTypes(); checkContrast(); updateTexts(); paint(); complete(2); };
     box.append(b);
   }
-  $('pColor').textContent = S.color[0];
+  $('colorName').textContent = `Gekozen: ${S.color[0]}`;
 }
 function renderInks(){
   const box=$('inks'); box.innerHTML='';
@@ -714,14 +825,16 @@ function renderInks(){
     const b=btn('button',{className:'sw'+(c[1]==='custom'?' custom':'')+((c[0]==='Goud'||c[0]==='Zilver')?' shine':''), title:c[0]});
     if(c[1]!=='custom') b.style.backgroundColor=c[1];
     b.setAttribute('aria-label',c[0]); b.setAttribute('aria-pressed',S.ink===c);
-    b.onclick=()=>{ S.ink=c; renderInks(); checkContrast(); updateTexts(); paint(); };
+    b.onclick=()=>{ S.ink=c; renderInks(); const bad=checkContrast(); updateTexts(); paint(); if(c[1]!=='custom' && !bad) complete(4); else renderSteps(); };
     box.append(b);
   }
-  $('pInk').textContent = S.ink[0]==='Eigen kleur' ? `Eigen kleur ${$('customCode').value||''}`.trim() : S.ink[0];
+  $('act4').hidden = !(S.ink[1]==='custom' || lowContrast());
+  $('next4').textContent = S.ink[1]==='custom' ? 'Volgende' : 'Toch deze kleur';
   $('customRow').classList.toggle('on', S.ink[1]==='custom');
 }
 $('customColor').oninput = e=>{ S.customHex=e.target.value; checkContrast(); paint(); };
-$('customCode').oninput = ()=>{ renderInks(); updateTexts(); };
+$('customCode').oninput = ()=>{ updateTexts(); };
+$('next4').onclick = ()=>complete(4);
 
 function renderSides(){
   const box=$('sides'); box.innerHTML='';
@@ -735,7 +848,8 @@ function renderSides(){
     b.onclick=()=>{
       const prev=S.side; S.side=k; keepQty(); renderAll(); paint();
       if(k!=='een' && prev==='een'){ setSpin(false); turnTo(Math.PI); setTimeout(()=>turnTo(0),2200); }
-      if(k==='anders' && S.mode==='logo') setTimeout(()=>$('slots').lastElementChild?.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+      complete(5);
+      if(k==='anders' && S.mode==='logo' && !S.back.name && !S.logoLater){ S.done.delete(3); S.open=3; renderSteps(); toast('Upload nu ook de opdruk voor de achterkant.'); }
     };
     box.append(b);
   }
@@ -752,7 +866,7 @@ function renderSlots(){
     const l=btn('div',{className:'slot-l'},label); wrapEl.append(l);
     if(S.mode==='text'){
       const ta=btn('textarea',{className:'txt',rows:2,maxLength:42,value: face==='front'?S.textFront:S.textBack});
-      ta.oninput=()=>{ if(face==='front') S.textFront=ta.value; else S.textBack=ta.value; rebuildText(); paint(); };
+      ta.oninput=()=>{ if(face==='front') S.textFront=ta.value; else S.textBack=ta.value; rebuildText(); paint(); updateNext3(); };
       wrapEl.append(ta);
     } else {
       const st=S[face];
@@ -776,7 +890,15 @@ function renderSlots(){
     }
     box.append(wrapEl);
   }
+  updateNext3();
 }
+function printReady(){
+  if(S.mode==='text') return S.textFront.trim().length>0 && (S.side!=='anders' || S.textBack.trim().length>0);
+  return !!S.front.name && (S.side!=='anders' || !!S.back.name);
+}
+function updateNext3(){ $('next3').disabled = !printReady(); }
+$('next3').onclick = ()=>{ S.logoLater=false; complete(3); };
+$('later3').onclick = ()=>{ S.logoLater=true; complete(3); };
 const esc = s => s.replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function loadFile(face, file){
   const st=S[face]; st.name=file.name; st.invert=false;
@@ -792,67 +914,67 @@ $('tText').onclick=()=>{ S.mode='text'; $('tText').setAttribute('aria-pressed',t
 /* contrastcheck drukkleur vs ballonkleur */
 function relL(hex){ const n=parseInt(hex.slice(1),16); const ch=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);}); return .2126*ch[0]+.7152*ch[1]+.0722*ch[2]; }
 function contrast(a,b){ const A=relL(a),B=relL(b); return (Math.max(A,B)+.05)/(Math.min(A,B)+.05); }
+function lowContrast(){
+  if(S.color[1]==='multi' || S.color[0]==='Clear' || finishKey()==='crystal') return false;
+  return contrast(S.color[1], inkHex()) < 1.7;
+}
 function checkContrast(){
   const w=$('warn');
-  if(S.color[1]==='multi' || S.color[0]==='Clear' || finishKey()==='crystal'){ w.classList.remove('on'); return; }
-  const cr=contrast(S.color[1], inkHex());
-  if(cr<1.7){
+  if(!lowContrast()){ w.classList.remove('on'); $('act4').hidden = S.ink[1]!=='custom'; return false; }
+  {
     const best=INKS.filter(i=>i[1]!=='custom').map(i=>[i,contrast(S.color[1],i[1])]).sort((a,b)=>b[1]-a[1])[0][0];
     w.innerHTML=`${S.ink[0]} op ${S.color[0]} valt bijna weg. Met <button id="fixInk">${best[0].toLowerCase()}</button> is je logo van een afstand te lezen.`;
     w.classList.add('on');
-    $('fixInk').onclick=()=>{ S.ink=best; renderInks(); checkContrast(); updateTexts(); paint(); };
-  } else w.classList.remove('on');
+    $('fixInk').onclick=()=>{ S.ink=best; renderInks(); checkContrast(); updateTexts(); paint(); complete(4); };
+  }
+  return true;
 }
 
-/* aantal */
+/* aantal: lijst zoals bij Drukwerkdeal */
+const POPULAR = 100;             // [X] te vervangen door het meest bestelde aantal uit de orderdata
+const SHOW_N = 8;
+S.qAll = false;
 function renderQty(){
-  const t=table(); const idx=Math.max(0,t.findIndex(r=>r[0]===S.qty));
-  const r=$('qty'); r.max=t.length-1; r.value=idx;
-  const ticks=$('ticks'); ticks.innerHTML='';
-  [0,Math.floor((t.length-1)/3),Math.floor(2*(t.length-1)/3),t.length-1].forEach(i=>ticks.append(btn('span',{},fmtQ(t[i][0]))));
-  const body=$('tierBody'); body.innerHTML='';
-  const pp0=t[0][1]/t[0][0], ppMax=pp0;
-  t.forEach(([q,tot])=>{
-    const pp=tot/q, tr=document.createElement('tr'); if(q===S.qty) tr.className='cur';
-    tr.innerHTML=`<td>${fmtQ(q)} stuks</td><td><span class="bar" style="width:${Math.round(pp/ppMax*60)}px"></span>${eur(vat(pp))}</td><td>${eur(vat(tot))}</td>`;
-    tr.onclick=()=>{ S.qty=q; $('need').value=''; $('needNote').textContent=''; renderPrice(); };
-    body.append(tr);
+  const t=table(), pp0=t[0][1]/t[0][0], box=$('qlist'); box.innerHTML='';
+  const sel=t.findIndex(r=>r[0]===S.qty), showAll = S.qAll || sel>=SHOW_N;
+  t.forEach(([q,tot],i)=>{
+    if(!showAll && i>=SHOW_N) return;
+    const pp=tot/q, save=Math.round((1-pp/pp0)*100);
+    const b=btn('button',{className:'qrow'+(q===POPULAR?' pop-row':''),type:'button'}); b.setAttribute('aria-pressed',q===S.qty);
+    b.innerHTML=`${q===POPULAR?'<span class="pop">Meest gekozen</span>':''}<span class="q">${fmtQ(q)} stuks</span><span class="pp">${eur(vat(pp))} per stuk</span><span class="sv">${save>0?`Bespaar ${save}%`:''}</span><span class="tt">${eur(vat(tot))}</span>`;
+    b.onclick=()=>{ S.qty=q; $('need').value=''; $('needNote').textContent=''; renderPrice(); };
+    box.append(b);
   });
+  $('qMore').hidden = showAll || t.length<=SHOW_N;
+  $('need').placeholder=`Minimaal ${t[0][0]} stuks`;
 }
-$('qty').oninput=e=>{ const t=table(); S.qty=t[+e.target.value][0]; $('need').value=''; $('needNote').textContent=''; renderPrice(); };
-$('need').oninput=e=>{
-  const n=parseInt(e.target.value,10); const t=table(); const note=$('needNote');
+$('qMore').onclick=()=>{ S.qAll=true; renderQty(); };
+function confirmNeed(){
+  const n=parseInt($('need').value,10); const t=table(); const note=$('needNote');
   if(!n||n<1){ note.textContent=''; return; }
-  let row=t.find(r=>r[0]>=n) || t[t.length-1];
+  const row=t.find(r=>r[0]>=n) || t[t.length-1];
   S.qty=row[0]; renderPrice();
   if(n>t[t.length-1][0]) note.textContent=`Meer dan ${fmtQ(t[t.length-1][0])} stuks? Bel 085-7600475, dan maken we een prijs op maat.`;
+  else if(n<t[0][0]) note.textContent=`We drukken vanaf ${t[0][0]} stuks, dus je krijgt er ${fmtQ(row[0])}.`;
   else note.textContent = row[0]===n ? '' : `We drukken per staffel: je krijgt ${fmtQ(row[0])} stuks, ${fmtQ(row[0]-n)} extra voor reserve.`;
-};
+}
+$('needOk').onclick=confirmNeed;
+$('need').onkeydown=e=>{ if(e.key==='Enter') confirmNeed(); };
 
 function renderPrice(){
   const t=table(); const row=t.find(r=>r[0]===S.qty)||t[0]; const [q,tot]=row;
   const pp=tot/q, pp0=t[0][1]/t[0][0], save=Math.round((1-pp/pp0)*100);
   const btw = S.excl?'excl. btw':'incl. btw';
-  $('hPP').innerHTML=`${eur(vat(pp))} <small>per ballon</small>`;
-  $('hTot').textContent=`${fmtQ(q)} stuks · ${eur(vat(tot))} ${btw}`;
-  $('hSave').textContent=`Bespaar ${save}%`; $('hSave').style.display = save>0?'':'none';
-  $('qBig').innerHTML=`${fmtQ(q)} <small>stuks</small>`;
+  const minPP=Math.min(...t.map(r=>r[1]/r[0]));
+  $('from').textContent=`Vanaf ${eur(vat(minPP))} per ballon`;
   $('sTot').textContent=eur(vat(tot)); $('sPP').textContent=`${eur(vat(pp))} per ballon · ${btw}`;
   $('mTot').textContent=eur(vat(tot)); $('mSub').textContent=`${fmtQ(q)} stuks · ${eur(vat(pp))} p/st · ${btw}`;
-  // upsell
-  const i=t.indexOf(row), nx=t[i+1], up=$('upsell');
-  if(nx){
-    const extra=nx[1]-tot, more=nx[0]-q, ppn=nx[1]/nx[0];
-    up.style.display='';
-    up.innerHTML=`<span>Voor <b>${eur(vat(extra))}</b> meer krijg je er <b>${fmtQ(more)}</b> bij. Dan betaal je ${eur(vat(ppn))} per ballon.</span>`;
-    const b=btn('button',{},`Maak er ${fmtQ(nx[0])} van`); b.onclick=()=>{ S.qty=nx[0]; $('need').value=''; $('needNote').textContent=''; renderPrice(); }; up.append(b);
-  } else up.style.display='none';
-  renderQty(); renderSides(); updateTexts();
+  renderQty(); renderSides(); updateTexts(); renderSteps(); if(typeof setBunch==='function') setBunch();
 }
 function updateTexts(){
   const sideTxt={een:'eenzijdig',twee:'tweezijdig',anders:'2-zijdig anders'}[S.side];
   const inkName = S.ink[0]==='Eigen kleur' ? `eigen kleur${$('customCode').value?' '+$('customCode').value:''}` : S.ink[0].toLowerCase();
-  $('stSub').textContent=`33 cm · ${balloonName()} · opdruk in ${inkName}`;
+  $('stSub').textContent=`${fmtQ(S.qty)} × 33 cm · ${balloonName()} · opdruk in ${inkName}`;
   $('cfgLine').textContent=`${fmtQ(S.qty)} × ${balloonName()}, opdruk in ${inkName}, ${sideTxt}.`;
   lastSide='';
 }
@@ -866,18 +988,115 @@ const dfmt = d => d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',mo
 
 /* winkelwagen (prototype) */
 function addToCart(){
-  const hasPrint = S.mode==='text' || S.front.name;
-  if(!hasPrint){ toast('Upload eerst je logo of typ je tekst bij stap 3.'); $('slots').scrollIntoView({behavior:'smooth',block:'center'}); return; }
-  if(S.side==='anders' && S.mode==='logo' && !S.back.name){ toast('Je koos een andere opdruk op de achterkant. Upload die nog bij stap 3.'); $('slots').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  const todo=[1,2,3,4,5].find(n=>!S.done.has(n));
+  if(todo){ S.open=todo; renderSteps(true); toast(`Maak eerst stap ${todo} af.`); return; }
   toast(`Testversie: ${$('cfgLine').textContent} Totaal ${$('sTot').textContent}.`);
 }
 $('cta').onclick=addToCart; $('mCta').onclick=addToCart;
 let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),4200); }
 
+
+/* =========================================================
+   STAPPEN: één kader open, de rest ingeklapt
+   ========================================================= */
+S.done = new Set(); S.open = 1; S.logoLater = false;
+const SIDE_LABEL = {een:'Eenzijdig',twee:'Tweezijdig',anders:'2-zijdig anders'};
+const dot = hex => hex==='multi' ? '<i style="background:conic-gradient(#D7262E,#F7D417,#3AA655,#1C76B8,#7B4FA0,#D7262E)"></i>' : `<i style="background:${hex}"></i>`;
+function stepValue(n){
+  if(n===1) return S.type==='sempertex' ? `Sempertex ${S.series}` : (S.type==='pastel'?'Pastel':'Metallic');
+  if(n===2) return `${dot(S.color[0]==='Clear'?'#EEF3F6':S.color[1])}${S.color[0]}`;
+  if(n===3){
+    if(S.mode==='text') return `Tekst: “${esc(S.textFront.trim())}”`;
+    if(!S.front.name && S.logoLater) return 'Logo volgt per mail';
+    return esc(S.front.name) + (S.side==='anders' && S.back.name ? ' + achterkant' : '');
+  }
+  if(n===4){ const nm = S.ink[1]==='custom' ? `Eigen kleur ${$('customCode').value||''}`.trim() : S.ink[0];
+    return `${dot(inkHex())}${nm}${lowContrast()?' <b style="color:var(--warn)">· valt weg</b>':''}`; }
+  if(n===5) return SIDE_LABEL[S.side];
+  if(n===6){ const t=table(), r=t.find(x=>x[0]===S.qty)||t[0]; return `${fmtQ(r[0])} stuks · ${eur(vat(r[1]))}`; }
+}
+function nextOpen(n){
+  for(let k=n+1;k<=6;k++) if(!S.done.has(k)) return k;
+  for(let k=1;k<=6;k++) if(!S.done.has(k)) return k;
+  return 0;
+}
+function complete(n){
+  S.done.add(n);
+  S.open = nextOpen(n);
+  renderSteps(true);
+}
+function renderSteps(scroll){
+  if(S.open===6) S.done.add(6);
+  document.querySelectorAll('.step').forEach(el=>{
+    const n=+el.dataset.step, active=S.open===n, done=S.done.has(n);
+    el.classList.toggle('active',active); el.classList.toggle('done',done && !active); el.classList.toggle('locked',!active && !done);
+    el.querySelector('.num').innerHTML = done && !active ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : n;
+    el.querySelector('.val').innerHTML = done && !active ? stepValue(n) : '';
+    el.querySelector('.step-h').setAttribute('aria-expanded', active);
+  });
+  const ready=[1,2,3,4,5].every(n=>S.done.has(n));
+  $('sumbox').hidden = !ready;
+  writeURL();
+  if(scroll){
+    const el=document.querySelector('.step.active') || $('sumbox');
+    if(el && !el.hidden) requestAnimationFrame(()=>{
+      const r=el.getBoundingClientRect(), top=innerWidth<=900 ? stage.getBoundingClientRect().bottom+8 : 16;
+      if(r.top<top || r.top>innerHeight*.6) window.scrollBy({top:r.top-top, behavior:'smooth'});
+    });
+  }
+}
+document.querySelectorAll('.step-h').forEach(h=>h.addEventListener('click',()=>{
+  const n=+h.closest('.step').dataset.step;
+  if(S.open===n){ if(S.done.has(n)){ S.open=nextOpen(n)===n?0:nextOpen(n); renderSteps(); } return; }
+  if(S.done.has(n)){ S.open=n; renderSteps(true); }
+}));
+
+/* =========================================================
+   URL: elke keuze staat in de link, en een link vult de configurator voor
+   ?ballon=metallic&kleur=gold&druk=wit&zijde=twee&aantal=250
+   ?ballon=sempertex&reeks=reflex&kleur=rose-gold   ·   &tekst=Bakkerij%20de%20Vries
+   ========================================================= */
+const slug = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function readURL(){
+  const q=new URLSearchParams(location.search), done=[];
+  const bt=q.get('ballon');
+  if(['pastel','metallic','sempertex'].includes(bt)){
+    S.type=bt;
+    if(bt==='sempertex'){ const r=Object.keys(SEMP).find(k=>slug(k)===q.get('reeks')); if(r){ S.series=r; done.push(1); } }
+    else done.push(1);
+    S.color=colorList()[0];
+  }
+  const kl=q.get('kleur'); if(kl){ const c=colorList().find(c=>slug(c[0])===kl); if(c){ S.color=c; done.push(2); } }
+  const tx=q.get('tekst'); if(tx){ S.mode='text'; S.textFront=tx.slice(0,40); done.push(3); }
+  const dr=q.get('druk'); if(dr){ const c=INKS.find(c=>slug(c[0])===dr && c[1]!=='custom'); if(c){ S.ink=c; done.push(4); } }
+  const zj={een:'een','1':'een',twee:'twee','2':'twee',anders:'anders'}[q.get('zijde')]; if(zj){ S.side=zj; done.push(5); }
+  const n=parseInt(q.get('aantal'),10); if(n>0){ const t=table(); S.qty=(t.find(r=>r[0]>=n)||t[t.length-1])[0]; }
+  else keepQty();
+  done.forEach(d=>S.done.add(d));
+  S.open = nextOpen(0);
+}
+let urlT;
+function writeURL(){
+  clearTimeout(urlT); urlT=setTimeout(()=>{
+    const q=new URLSearchParams(location.search);
+    ['ballon','reeks','kleur','druk','zijde','aantal','tekst'].forEach(k=>q.delete(k));
+    if(S.done.has(1)){ q.set('ballon',S.type); if(S.type==='sempertex') q.set('reeks',slug(S.series)); }
+    if(S.done.has(2)) q.set('kleur',slug(S.color[0]));
+    if(S.done.has(3) && S.mode==='text') q.set('tekst',S.textFront.trim());
+    if(S.done.has(4) && S.ink[1]!=='custom') q.set('druk',slug(S.ink[0]));
+    if(S.done.has(5)) q.set('zijde',S.side);
+    if(S.done.has(6)) q.set('aantal',S.qty);
+    const u=location.pathname+(q.toString()?'?'+q.toString():'');
+    if(u!==location.pathname+location.search) history.replaceState(null,'',u);
+  },250);
+}
+
 function renderAll(){ renderTypes(); renderColors(); renderInks(); renderSlots(); renderPrice(); checkContrast(); }
 
 /* start */
 await document.fonts.load('800 200px "Lexend Deca"').catch(()=>{});
+readURL();
+if(S.mode==='text'){ $('tText')?.click?.(); }
 rebuildText();
 renderAll();
 resize();
