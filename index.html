@@ -1092,8 +1092,7 @@ function updateTexts(){
   $('cfgLine').textContent=`${fmtQ(S.qty)} × ${balloonName()}, opdruk in ${inkName}, ${sideTxt}.`;
   const have=stockFor(balloonName()), enough=S.qty<=have;
   $('stock').classList.toggle('low',!enough);
-  $('stockTxt').innerHTML = enough ? `<b>Op voorraad</b> · genoeg voor ${fmtQ(S.qty)} × ${esc(balloonName())}`
-                                   : `<b>Nog ${fmtQ(have)} op voorraad</b> · bel 085-7600475 voor de rest`;
+  $('stockTxt').innerHTML = enough ? '<b>Ruim op voorraad</b>' : `<b>Nog ${fmtQ(have)} op voorraad</b>`;
   lastSide='';
 }
 $('vatSw').onclick=()=>{ S.excl=!S.excl; $('vatSw').setAttribute('aria-checked',S.excl); renderPrice(); };
