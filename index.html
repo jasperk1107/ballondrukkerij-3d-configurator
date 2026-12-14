@@ -240,7 +240,7 @@ input[type=range]{width:100%;accent-color:var(--green);margin:10px 0 2px}
       <div class="st-ctrls">
         <button id="bFront" aria-pressed="false" title="Toon voorkant"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span class="lbl">Voorkant</span></button>
         <button id="bBack" aria-pressed="false" title="Toon achterkant"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/></svg><span class="lbl">Achterkant</span></button>
-        <button id="bSpin" aria-pressed="true" title="Laat de ballon draaien"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg><span class="lbl">Draaien</span></button>
+        <button id="bSpin" aria-pressed="false" title="Laat de ballon draaien"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg><span class="lbl">Draaien</span></button>
         <button id="bShot" title="Download dit voorbeeld"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg><span class="lbl">Download</span></button>
       </div>
       <div class="st-hint">Sleep om te draaien · scroll of knijp om te zoomen</div>
@@ -349,7 +349,6 @@ input[type=range]{width:100%;accent-color:var(--green);margin:10px 0 2px}
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 /* =========================================================
    DATA: staffelprijzen (incl. btw) zoals op ballondrukkerij.nl, 14-12-2026
@@ -403,7 +402,7 @@ const FIN = {
   crystal: {rough:.06, metal:0,   cc:1,   ccr:.05, sheen:0,   trans:.96, env:1.1},
   neon:    {rough:.38, metal:0,   cc:.5,  ccr:.3,  sheen:.2,  emis:.42, env:.8},
   silk:    {rough:.42, metal:.22, cc:.6,  ccr:.35, sheen:1,   sheenR:.3, env:1},
-  reflex:  {rough:.07, metal:1,   cc:1,   ccr:.04, sheen:0,   env:1.5}
+  reflex:  {rough:.15, metal:1,   cc:1,   ccr:.04, sheen:0,   env:1.5}
 };
 
 /* =========================================================
@@ -457,17 +456,46 @@ const scene = new THREE.Scene();
 }
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-/* buiten: panorama (Poly Haven, CC0) als achtergrond én als licht/reflectie */
-const QS = new URLSearchParams(location.search);
-const BG = (QS.get('bg')||'meadow_2').replace(/[^a-z0-9_]/g,'');
-const BG_ROT = parseFloat(QS.get('rot')||'0');
-new RGBELoader().load(`bg/${BG}.hdr`, tex=>{
-  tex.mapping = THREE.EquirectangularReflectionMapping;
-  scene.background = tex; scene.environment = tex;
-  scene.backgroundBlurriness = .09; scene.backgroundIntensity = 1; scene.environmentIntensity = .85;
-  scene.backgroundRotation.y = BG_ROT; scene.environmentRotation.y = BG_ROT;
-  shadow.visible = false;
-}, undefined, ()=>{});   // lukt laden niet (bijv. file://), dan blijft de studio staan
+/* buitenlicht: lucht, gras en één zon, zodat de glans er buiten uitziet */
+{
+  const W=512,H=256, d=new Float32Array(W*H*4);
+  const sun=new THREE.Vector3(.55,.72,.42).normalize(), v3=new THREE.Vector3();
+  const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+  for(let y=0;y<H;y++){
+    const el=((y+.5)/H-.5)*Math.PI;
+    for(let x=0;x<W;x++){
+      const ph=((x+.5)/W-.5)*2*Math.PI;
+      v3.set(Math.cos(ph)*Math.cos(el), Math.sin(el), Math.sin(ph)*Math.cos(el));
+      const e=el/(Math.PI/2);                                   // -1 onder .. 1 boven
+      const sky=mix([1.55,1.55,1.5],[.62,.8,1.25],Math.pow(Math.max(e,0),.65));
+      const gr =mix([.42,.39,.32],[.12,.11,.09],Math.pow(Math.max(-e,0),.5));
+      const tt=Math.min(1,Math.max(0,(e+.06)/.2)), sm=tt*tt*(3-2*tt);
+      let c = mix(gr,sky,sm);
+      // bomenrij rond de horizon: geeft de reflectie onregelmatige donkere vlekken, zoals buiten
+      const trees = .5+.5*Math.sin(ph*3.1+1.3)*Math.sin(ph*7.3+.4), top=.08+.14*trees;
+      const tm=Math.min(1,Math.max(0,(top-e)/.07))*Math.min(1,Math.max(0,(e+.05)/.06)), f=.32+.25*(1-trees);
+      c=c.map(x=>x*(1-tm*(1-f)));
+      const k=v3.dot(sun), g=26*Math.exp(-(1-k)*420)+2.2*Math.exp(-(1-k)*7);
+      const i=(y*W+x)*4; d[i]=c[0]+g; d[i+1]=c[1]+g*.95; d[i+2]=c[2]+g*.85; d[i+3]=1;
+    }
+  }
+  const sky=new THREE.DataTexture(d,W,H,THREE.RGBAFormat,THREE.FloatType);
+  sky.mapping=THREE.EquirectangularReflectionMapping; sky.magFilter=sky.minFilter=THREE.LinearFilter; sky.needsUpdate=true;
+  scene.environment = pmrem.fromEquirectangular(sky).texture;
+}
+/* buiten: scherpe foto van een weiland (Poly Haven, CC0), vooraf onscherp gemaakt als diepte.
+   Het licht blijft studiolicht, zodat goud goud blijft en niet groen kleurt van het gras. */
+let bgTex=null;
+new THREE.TextureLoader().load('bg/weide.jpg', tex=>{
+  tex.colorSpace = THREE.SRGBColorSpace; bgTex = tex; scene.background = tex; fitBg();
+}, undefined, ()=>{});
+function fitBg(){
+  if(!bgTex) return;
+  const r = stage.getBoundingClientRect(), a = r.width/r.height;   // foto is vierkant
+  if(a>=1){ bgTex.repeat.set(1,1/a); bgTex.offset.set(0,(1-1/a)*.45); }
+  else    { bgTex.repeat.set(a,1);   bgTex.offset.set((1-a)*.4,0); }
+}
+
 
 const camera = new THREE.PerspectiveCamera(27, 1, 0.1, 100);
 camera.position.set(0, 0.1, 7.8);
@@ -476,11 +504,11 @@ controls.target.set(0, -0.42, 0);
 controls.enablePan = false;
 controls.enableDamping = true; controls.dampingFactor = .08;
 controls.minDistance = 4.6; controls.maxDistance = 9.5;
-controls.minPolarAngle = Math.PI/2 - .55; controls.maxPolarAngle = Math.PI/2 + .38;
-controls.autoRotate = true; controls.autoRotateSpeed = 1.6;
+controls.minPolarAngle = Math.PI/2 - .32; controls.maxPolarAngle = Math.PI/2 + .22;
+controls.autoRotate = false; controls.autoRotateSpeed = .55;
 
-const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3.5, 4.5, 5); scene.add(key);
-const rim = new THREE.DirectionalLight(0xffffff, .7); rim.position.set(-4, 2, -3); scene.add(rim);
+const key = new THREE.DirectionalLight(0xfff3e2, 1.2); key.position.set(5.5, 7.2, 4.2); scene.add(key);
+const rim = new THREE.DirectionalLight(0xe6f0ff, .5); rim.position.set(-4, 2, -3); scene.add(rim);
 scene.add(new THREE.HemisphereLight(0xffffff, 0xdedbd2, .25));
 
 /* --- profiel van een 33 cm latex ballon, op gelijke booglengte gesampled --- */
@@ -533,7 +561,7 @@ const curve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(0,yK,0), new THREE.Vector3(.04,yK-.35,.02), new THREE.Vector3(-.05,yK-.8,-.03),
   new THREE.Vector3(.05,yK-1.3,.02), new THREE.Vector3(-.03,yK-1.85,0), new THREE.Vector3(.02,yK-2.6,0)
 ]);
-const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 120, .007, 6), new THREE.MeshStandardMaterial({color:0xf2f2ee, roughness:.35, metalness:.1}));
+const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 160, .0065, 8), new THREE.MeshStandardMaterial({color:0xe9e7e0, roughness:.55, metalness:0}));
 
 const group = new THREE.Group();
 group.add(balloon, knot, ribbon);
@@ -550,7 +578,7 @@ const bunch = SPOTS.map(([x,y,z,rz,ry])=>{
   g.updateMatrix();
   const kp=new THREE.Vector3(0,yK,0).applyMatrix4(g.matrix);
   const mid=kp.clone().lerp(GATHER,.5); mid.y-=.06;
-  const str=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([kp,mid,GATHER]),40,.006,5), ribbon.material);
+  const str=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([kp,mid,GATHER]),60,.006,8), ribbon.material);
   g.scale.setScalar(.001); g.visible=false; str.visible=false;
   return {g,str,s:0,on:false};
 });
@@ -592,7 +620,7 @@ function stepDolly(now){
 const shCan = Object.assign(document.createElement('canvas'),{width:256,height:256});
 { const g=shCan.getContext('2d'); const gr=g.createRadialGradient(128,128,0,128,128,128); gr.addColorStop(0,'rgba(0,0,0,.22)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,256,256); }
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shCan), transparent:true, depthWrite:false}));
-shadow.rotation.x = -Math.PI/2; shadow.position.y = -2.15; scene.add(shadow);
+shadow.rotation.x = -Math.PI/2; shadow.position.y = -2.15; shadow.visible = false; scene.add(shadow);
 
 /* =========================================================
    OPDRUK: logo -> 1-kleur masker
@@ -738,7 +766,7 @@ $('bBack').onclick  = ()=>{ setSpin(false); turnTo(Math.PI); };
 $('bSpin').onclick  = ()=>setSpin(!S.spin);
 controls.addEventListener('start', ()=>{ tween=null; clearTimeout(resumeT); controls.autoRotate=false; });
 controls.addEventListener('end', ()=>{ clearTimeout(resumeT); if(S.spin) resumeT=setTimeout(()=>{ if(S.spin) controls.autoRotate=true; }, 4000); });
-S.spin = true;
+S.spin = false;
 
 $('bShot').onclick = ()=>{
   renderer.render(scene,camera);
@@ -755,6 +783,7 @@ function resize(){
   const narrow = r.width/r.height < .8;
   camera.fov = r.height < 480 ? 36 : (narrow ? 33 : 27);
   camera.updateProjectionMatrix();
+  fitBg();
 }
 new ResizeObserver(resize).observe(stage);
 let lastSide = '';
@@ -765,6 +794,8 @@ renderer.setAnimationLoop(now=>{
   group.position.y = Math.sin(t*.9)*.06;
   group.rotation.z = Math.sin(t*.6)*.025;
   group.rotation.x = Math.sin(t*.45)*.02;
+  balloon.rotation.y = Math.sin(t*.42)*.26;
+  bunch.forEach((b,i)=>{ b.g.children[0].rotation.y = Math.sin(t*.37+i*1.7)*.24; });
   shadow.material.opacity = .9 - (group.position.y+.06)*2.5;
   stepTween(now); stepDolly(now); stepBunch(dt);
   controls.update();
