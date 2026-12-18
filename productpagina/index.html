@@ -978,7 +978,7 @@ scene.environment = envStudio;
 let bgTex=null, sceneMode='studio';
 new THREE.TextureLoader().load('bg/weide.jpg', tex=>{
   tex.colorSpace = THREE.SRGBColorSpace; bgTex = tex; fitBg(); if(sceneMode==='buiten') scene.background = tex;
-}, undefined, ()=>{});
+}, undefined, ()=>{ const b=document.getElementById('bScene'); if(b) b.style.display='none'; });
 function fitBg(){
   if(!bgTex) return;
   const r = stage.getBoundingClientRect(), a = r.width/r.height;   // foto is vierkant
