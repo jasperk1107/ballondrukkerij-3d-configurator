@@ -17,7 +17,7 @@
 <title>Bedrukte ballonnen 1 kleur · productpagina met 3D-calculator (concept)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500;600;700;800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500;600;700;800&family=Open+Sans:wght@400;600;700&family=Dancing+Script:wght@700&family=Playfair+Display:wght@800&family=Baloo+2:wght@800&display=swap" rel="stylesheet">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -461,6 +461,12 @@ a.rv:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.06)}
 }
 .st-top > div:first-child{display:none}
 .st-top{justify-content:flex-end}
+.txtmode .note,.txtmode #later3{display:none}
+.fonts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 16px}
+.fnt{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--ink)}
+.fnt span{line-height:1;height:30px;display:flex;align-items:center}.fnt small{font:600 12px "Open Sans";color:var(--muted)}
+.fnt[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.fnt[aria-pressed="true"] small{color:var(--ink)}
 .nudge{all:unset;cursor:pointer;margin:-2px 0 4px 16px;font-size:13px;font-weight:600;color:var(--green-d);text-decoration:underline;text-underline-offset:3px}
 .nudge:hover{color:var(--cta-d)}
 .qrow .pp s{margin-right:4px}
@@ -577,7 +583,7 @@ body.cart-open{overflow:hidden}
         </div>
         <div class="slots" id="slots"></div>
         <div class="note">Formaat: .jpg .png .svg .psd .zip .pdf. Je logo wordt zo groot mogelijk op de ballon gedrukt.</div>
-        <div class="step-act"><button class="nextbtn" id="next3" disabled>Volgende</button><button class="linkbtn" id="later3">Geen logo bij de hand? Mail het later</button></div>
+        <div class="step-act"><button class="nextbtn" id="next3" disabled>Volgende</button><button class="linkbtn" id="later3">Geen logo bij de hand? Voeg het later toe</button></div>
       </div>
     </section>
     <section class="step locked" data-step="4">
@@ -1137,13 +1143,15 @@ function makeMaskFromImage(img, invert){
   out.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,cw,ch);
   return out;
 }
+const FONTS = { strak:{n:'Strak', f:'800 {s}px "Lexend Deca"'}, sierlijk:{n:'Sierlijk', f:'700 {s}px "Dancing Script"'}, klassiek:{n:'Klassiek', f:'800 {s}px "Playfair Display"'}, speels:{n:'Speels', f:'800 {s}px "Baloo 2"'} };
+const fontCss = s => (FONTS[S.font]||FONTS.strak).f.replace('{s}', s);
 function makeMaskFromText(txt){
   const lines = wrap(txt.trim()||' ', 14).slice(0,3);
   const fs=220, lh=fs*1.02;
-  const g0=document.createElement('canvas').getContext('2d'); g0.font=`800 ${fs}px "Lexend Deca"`;
+  const g0=document.createElement('canvas').getContext('2d'); g0.font=fontCss(fs);
   const w=Math.ceil(Math.max(...lines.map(l=>g0.measureText(l).width)))+20, h=Math.ceil(lh*lines.length)+30;
   const c=Object.assign(document.createElement('canvas'),{width:Math.max(w,10),height:h}), g=c.getContext('2d');
-  g.font=`800 ${fs}px "Lexend Deca"`; g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle';
+  g.font=fontCss(fs); g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle';
   lines.forEach((l,i)=>g.fillText(l, c.width/2, 15 + lh*(i+.5)));
   return c;
 }
@@ -1395,12 +1403,25 @@ const vat = v => S.excl ? v/1.21 : v;
 
 function renderSlots(){
   const box=$('slots'); box.innerHTML='';
+  box.closest('.step')?.classList.toggle('txtmode', S.mode==='text');
+  if(S.mode==='text'){
+    const fl=btn('div',{className:'slot-l'},'Lettertype'); box.append(fl);
+    const fr=btn('div',{className:'fonts',role:'radiogroup'});
+    for(const [k,v] of Object.entries(FONTS)){
+      const b=btn('button',{type:'button',className:'fnt'},`<span style='font:${v.f.replace('{s}',26)}'>Abc</span><small>${v.n}</small>`);
+      b.setAttribute('aria-pressed', S.font===k);
+      b.onclick=async()=>{ S.font=k; await document.fonts.load(v.f.replace('{s}',200)).catch(()=>{}); rebuildText(); paint(); renderSlots(); updateTexts(); writeURL(); };
+      fr.append(b);
+    }
+    box.append(fr);
+  }
   const faces = S.side==='anders' ? [['front','Voorkant'],['back','Achterkant']] : [['front', S.side==='twee'?'Voor- en achterkant':'Voorkant']];
   for(const [face,label] of faces){
     const wrapEl=document.createElement('div');
     const l=btn('div',{className:'slot-l'},label); wrapEl.append(l);
     if(S.mode==='text'){
       const ta=btn('textarea',{className:'txt',rows:2,maxLength:42,value: face==='front'?S.textFront:S.textBack});
+      ta.style.font=fontCss(20);
       ta.oninput=()=>{ if(face==='front') S.textFront=ta.value; else S.textBack=ta.value; rebuildText(); paint(); updateNext3(); };
       wrapEl.append(ta);
     } else {
@@ -1525,7 +1546,7 @@ function updateTexts(){
   const sideTxt={een:'eenzijdig',twee:'tweezijdig',anders:'2-zijdig anders'}[S.side];
   const inkName = S.ink[0]==='Eigen kleur' ? `eigen kleur${$('customCode').value?' '+$('customCode').value:''}` : S.ink[0].toLowerCase();
   $('stSub').textContent=`${fmtQ(S.qty)} × 33 cm · ${balloonName()} · opdruk in ${inkName}`;
-  $('cfgLine').textContent=`${fmtQ(S.qty)} × ${balloonName()}, opdruk in ${inkName}, ${sideTxt}.`;
+  $('cfgLine').textContent=`${fmtQ(S.qty)} × ${balloonName()}, opdruk in ${inkName}${S.mode==='text'?', letter '+(FONTS[S.font]||FONTS.strak).n.toLowerCase():''}, ${sideTxt}.`;
   const have=stockFor(balloonName()), enough=S.qty<=have;
   $('stock').classList.toggle('low',!enough);
   $('stockTxt').innerHTML = enough ? '<b>Ruim op voorraad</b>' : `<b>Nog ${fmtQ(have)} op voorraad</b>`;
@@ -1599,7 +1620,7 @@ let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.
 /* =========================================================
    STAPPEN: één kader open, de rest ingeklapt
    ========================================================= */
-S.done = new Set(); S.open = 1; S.logoLater = false;
+S.done = new Set(); S.open = 1; S.logoLater = false; S.font = S.font || 'strak';
 /* inhoud van elke stap in een binnenlaag, zodat hij soepel open en dicht schuift */
 document.querySelectorAll('.step-b').forEach(b=>{
   const inn=document.createElement('div'), pad=document.createElement('div');
@@ -1614,7 +1635,7 @@ function stepValue(n){
   if(n===2) return `${dot(S.color[0]==='Clear'?'#EEF3F6':S.color[1])}${S.color[0]}`;
   if(n===3){
     if(S.mode==='text') return `Tekst: “${esc(S.textFront.trim())}”`;
-    if(!S.front.name && S.logoLater) return 'Logo volgt per mail';
+    if(!S.front.name && S.logoLater) return 'Logo volgt later';
     return esc(S.front.name) + (S.side==='anders' && S.back.name ? ' + achterkant' : '');
   }
   if(n===4){ const nm = S.ink[1]==='custom' ? `Eigen kleur ${$('customCode').value||''}`.trim() : S.ink[0];
@@ -1679,6 +1700,7 @@ function readURL(){
   }
   const kl=q.get('kleur'); if(kl){ const c=colorList().find(c=>slug(c[0])===kl); if(c){ S.color=c; done.push(2); } }
   const tx=q.get('tekst'); if(tx){ S.mode='text'; S.textFront=tx.slice(0,40); done.push(3); }
+  const lt=q.get('letter'); if(lt && FONTS[lt]) S.font=lt;
   const dr=q.get('druk'); if(dr){ const c=INKS.find(c=>slug(c[0])===dr && c[1]!=='custom'); if(c){ S.ink=c; done.push(4); } }
   const zj={een:'een','1':'een',twee:'twee','2':'twee',anders:'anders'}[q.get('zijde')]; if(zj){ S.side=zj; done.push(5); }
   const n=parseInt(q.get('aantal'),10); if(n>0){ const t=table(); S.qty=(t.find(r=>r[0]>=n)||t[t.length-1])[0]; }
@@ -1694,7 +1716,8 @@ function writeURL(){
     ['ballon','reeks','kleur','druk','zijde','aantal','tekst'].forEach(k=>q.delete(k));
     if(S.done.has(1)){ q.set('ballon',S.type); if(S.type==='sempertex') q.set('reeks',slug(S.series)); }
     if(S.done.has(2)) q.set('kleur',slug(S.color[0]));
-    if(S.done.has(3) && S.mode==='text') q.set('tekst',S.textFront.trim());
+    q.delete('letter');
+    if(S.done.has(3) && S.mode==='text'){ q.set('tekst',S.textFront.trim()); if(S.font!=='strak') q.set('letter',S.font); }
     if(S.done.has(4) && S.ink[1]!=='custom') q.set('druk',slug(S.ink[0]));
     if(S.done.has(5)) q.set('zijde',S.side);
     if(S.done.has(6) || hadQty) q.set('aantal',S.qty);
@@ -1707,6 +1730,8 @@ function renderAll(){ renderTypes(); renderColors(); renderInks(); renderSlots()
 
 /* start */
 await document.fonts.load('800 200px "Lexend Deca"').catch(()=>{});
+document.fonts.addEventListener('loadingdone', ()=>{ if(S.mode==='text'){ rebuildText(); paint(); } });
+if(S.font && S.font!=='strak'){ document.fonts.load(fontCss(200)).then(()=>{ rebuildText(); paint(); }).catch(()=>{}); }
 readURL();
 if(S.mode==='text'){ $('tText')?.click?.(); }
 rebuildText();
