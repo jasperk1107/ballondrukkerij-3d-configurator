@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<!--
+  WIREFRAME / CONCEPT 18-12-2026 — productpagina "Bedrukte ballonnen 1 kleur" met de 3D-calculator als koopbox.
+  TRACKING CONTROLEREN VOOR LIVEGANG (audit 15-12: primaire actie is alleen GA4 purchase met 0 conversies,
+  WooCommerce-actie stil sinds 17-11). Moet vuren op deze pagina en in de checkout:
+  - view_item (bij laden, met item_id, prijs van de gekozen staffel)
+  - add_to_cart (knop "In winkelwagen", desktop #cta en mobiele balk #mCta, met value en quantity)
+  - generate_lead of eigen event bij "Mail mij dit ontwerp met de prijs" (#mailMe submit)
+  - begin_checkout en purchase met transactiewaarde (excl. btw) en transaction_id
+  - Google Ads-conversie op purchase met dezelfde waarde, zodat ROAS/AOV kloppen
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bedrukte ballonnen 1 kleur · productpagina met 3D-calculator (concept)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500;600;700;800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  --green:#84A651; --green-d:#6C8B3F; --cta:#557A2A; --cta-d:#46661F; --green-l:#EEF3E6;
+  --ink:#1D1D1B; --muted:#6B6B66; --line:#E4E4DE; --bg:#F6F6F4; --card:#fff;
+  --warn:#B3261E; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Open Sans",Arial,sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.lx{font-family:"Lexend Deca",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1360px;margin:0 auto;padding:24px 24px 72px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:32px;align-items:start}
+
+/* ---------- stage ---------- */
+.stage{position:sticky;top:16px;height:min(calc(100vh - 32px),780px);min-height:520px;border-radius:20px;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 28%,#ffffff 0%,#F3F3EF 55%,#E9E9E3 100%)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.st-top{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.st-top>div:first-child{background:rgba(255,255,255,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:12px;padding:8px 12px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+.st-title{font-family:"Lexend Deca";font-weight:600;font-size:15px}
+.st-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.side-chip{pointer-events:none;background:#1D1D1B;color:#fff;font-size:12px;font-weight:600;padding:6px 11px;border-radius:99px;letter-spacing:.02em;transition:background .2s}
+.side-chip.back{background:var(--green-d)}
+.st-bottom{position:absolute;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+.st-ctrls{display:flex;gap:6px;background:rgba(255,255,255,.86);backdrop-filter:blur(8px);padding:5px;border-radius:99px;box-shadow:0 4px 18px rgba(0,0,0,.08);pointer-events:auto}
+.st-ctrls button{border:0;background:transparent;padding:8px 14px;border-radius:99px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.st-ctrls button:hover{background:#F1F1EC}
+.st-ctrls button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.st-hint{font-size:12px;color:var(--muted);background:rgba(255,255,255,.7);padding:4px 10px;border-radius:99px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--muted)}
+
+/* ---------- panel ---------- */
+.panel{min-width:0}
+.lead{font-size:14px;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.15;margin:4px 0 6px;font-weight:600}
+.from{font-family:"Lexend Deca";font-size:16px;font-weight:600;color:var(--green-d);margin:0 0 22px}
+
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{border:1px solid var(--line);border-radius:14px;background:#fff;transition:box-shadow .25s,border-color .25s,background .25s}
+.step.active{border-color:#D3D3CB;box-shadow:0 8px 28px rgba(0,0,0,.07)}
+.step.locked{background:#FAFAF8;border-color:#EEEEE8}
+.step-h{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:15px 18px;cursor:pointer;min-height:56px}
+.step-h:focus-visible{outline:2px solid var(--green);outline-offset:-2px;border-radius:14px}
+.step.locked .step-h{cursor:default}
+.num{width:26px;height:26px;border-radius:50%;background:#E9E9E3;color:#8A8A83;font-size:12.5px;font-weight:700;display:grid;place-items:center;flex:none;transition:background .2s,color .2s}
+.step.active .num{background:var(--ink);color:#fff}
+.step.done .num{background:var(--green);color:#fff}
+.st{font-family:"Lexend Deca";font-weight:600;font-size:16px}
+.step.locked .st{color:#A3A39C;font-weight:500}
+.st{white-space:nowrap}
+.val{margin-left:auto;min-width:0;font-size:14px;color:var(--ink);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.val i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:7px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.edit{font-size:13px;font-weight:700;color:var(--green-d);text-decoration:underline;text-underline-offset:3px;flex:none}
+.step.active .val,.step.active .edit,.step.locked .edit,.step.locked .val{display:none}
+.step-b{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .42s cubic-bezier(.3,.7,.2,1),visibility 0s linear .42s}
+.step.active .step-b{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .42s cubic-bezier(.3,.7,.2,1),visibility 0s}
+.sb-in{overflow:hidden;min-height:0}
+.sb-pad{padding:2px 18px 18px;opacity:0;transform:translateY(-8px);transition:opacity .2s ease,transform .2s ease}
+.step.active .sb-pad{opacity:1;transform:none;transition:opacity .32s ease .14s,transform .38s cubic-bezier(.2,.8,.2,1) .14s}
+.step.just-done .num{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.step.just-done .val{animation:valin .4s ease .08s both}
+@keyframes pop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+@keyframes valin{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.sumbox.enter{animation:sumin .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes sumin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.step-b,.sb-pad,.step.active .step-b,.step.active .sb-pad{transition:none}.step.just-done .num,.step.just-done .val,.sumbox.enter{animation:none}}
+.step-act{display:flex;align-items:center;gap:16px;margin-top:16px}
+.nextbtn{border:0;background:var(--ink);color:#fff;font:600 14px "Lexend Deca";padding:11px 20px;border-radius:10px}
+.nextbtn:disabled{background:#D9D9D3;cursor:not-allowed}
+.linkbtn{border:0;background:none;padding:0;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.sel-name{font-size:13px;color:var(--muted);margin-top:10px}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;transition:border-color .15s,box-shadow .15s}
+.card:hover{border-color:#c9c9c0}
+.card[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.card b{display:block;font-family:"Lexend Deca";font-weight:600;font-size:15px}
+.card span{font-size:12.5px;color:var(--muted)}
+.card .dotrow{display:flex;gap:3px;margin-bottom:8px}
+.card .dotrow i{width:14px;height:14px;border-radius:50%;display:block}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:34px;height:34px;border-radius:50%;border:0;padding:0;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);transition:transform .12s}
+.sw:hover{transform:scale(1.1)}
+.sw::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent}
+.sw[aria-pressed="true"]::after{border-color:var(--ink)}
+.sw.shine{background-image:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,0) 45%,rgba(0,0,0,.12))}
+.sw.clear{background:repeating-conic-gradient(#e7e7e2 0 25%,#fff 0 50%) 0 0/10px 10px}
+.sw.multi{background:conic-gradient(#D7262E,#F7D417,#3AA655,#1C76B8,#7B4FA0,#D7262E)}
+.sw.custom{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+
+.print-tabs{display:inline-flex;background:#F1F1EC;border-radius:99px;padding:4px;margin-bottom:12px}
+.print-tabs button{border:0;background:transparent;padding:7px 14px;border-radius:99px;font-size:13px;font-weight:600}
+.print-tabs button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.slots{display:grid;gap:10px}
+.slot-l{font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:none}
+.drop{border:1.5px dashed #c8c8bf;border-radius:12px;padding:14px;display:flex;align-items:center;gap:14px;background:#FAFAF8;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--green);background:var(--green-l)}
+.drop input{display:none}
+.drop .thumb{width:64px;height:64px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;flex:none;overflow:hidden}
+.drop .thumb canvas{max-width:56px;max-height:56px}
+.drop .t1{font-weight:700;font-size:14px}
+.drop .t2{font-size:12.5px;color:var(--muted);margin-top:2px}
+.drop .inv{margin-left:auto;font-size:12.5px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.txt{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:600 16px "Lexend Deca";resize:none}
+.txt:focus{outline:none;border-color:var(--green)}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+.warn{display:none;margin-top:12px;font-size:13px;line-height:1.45;background:#FDF1EF;color:var(--warn);border-radius:10px;padding:10px 12px}
+.warn.on{display:block}
+.warn button{border:0;background:none;color:var(--warn);font-weight:700;text-decoration:underline;padding:0}
+.custom-row{display:none;gap:8px;align-items:center;margin-top:10px;font-size:13px}
+.custom-row.on{display:flex}
+.custom-row input[type=color]{width:38px;height:32px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
+.custom-row input[type=text]{flex:1;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}
+
+.sides{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sides .card .delta{display:block;margin-top:6px;font-weight:700;color:var(--ink);font-size:13px}
+
+.qty-top{display:flex;align-items:flex-end;gap:16px;margin-bottom:6px}
+.qty-big{font-family:"Lexend Deca";font-size:28px;font-weight:600;line-height:1}
+.qty-big small{font-size:14px;font-weight:500;color:var(--muted)}
+.need{margin-left:auto;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.need input{width:84px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font:600 14px "Open Sans"}
+.need input:focus{outline:none;border-color:var(--green)}
+input[type=range]{width:100%;accent-color:var(--green);margin:10px 0 2px}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.need-note{font-size:12.5px;color:var(--green-d);min-height:18px;margin-top:6px}
+.upsell{margin-top:10px;background:#FFF8E6;border-radius:10px;padding:10px 12px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+.upsell button{margin-left:auto;border:1.5px solid var(--ink);background:#fff;border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.tiers{margin-top:12px}
+.tiers summary{font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+.tiers table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+.tiers td,.tiers th{padding:7px 8px;text-align:right;border-bottom:1px solid #F0F0EB}
+.tiers th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.tiers td:first-child,.tiers th:first-child{text-align:left}
+.tiers tr.cur td{background:var(--green-l);font-weight:700}
+.tiers tr{cursor:pointer}
+.tiers .bar{display:inline-block;height:6px;border-radius:3px;background:var(--green);vertical-align:middle;margin-right:6px;opacity:.55}
+
+
+.qlist{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.qrow{position:relative;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:6px 14px;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:13px 16px;font:inherit;transition:border-color .15s,box-shadow .15s}
+.qrow:hover{border-color:#C9C9C0}
+.qrow[aria-pressed="true"]{border-color:var(--green);box-shadow:0 0 0 1px var(--green);background:var(--green-l)}
+.qrow .q{font-weight:700;font-size:15px}
+.qrow .pp{font-size:13.5px;color:var(--muted)}
+.qrow .sv{font-weight:700;font-size:13.5px;color:var(--green-d)}
+.qrow .tt{font-weight:700;font-size:14.5px;min-width:78px;text-align:right}
+.qrow .pop{position:absolute;top:-10px;left:12px;background:var(--green);color:#fff;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px}
+.qrow.pop-row{margin-top:8px}
+.qmore{margin:10px 0 0}
+.own{margin-top:16px;border-top:1px solid #F0F0EB;padding-top:14px}
+.own-l{font-size:13.5px;font-weight:700;margin-bottom:8px}
+.own-row{display:flex}
+.own-row input{flex:1;min-width:0;border:1.5px solid var(--line);border-right:0;border-radius:10px 0 0 10px;padding:11px 12px;font:15px "Open Sans"}
+.own-row input:focus{outline:none;border-color:var(--green)}
+.own-row button{border:0;background:var(--ink);color:#fff;font:600 14px "Lexend Deca";padding:0 16px;border-radius:0 10px 10px 0;white-space:nowrap}
+.need-note{font-size:12.5px;color:var(--green-d);margin-top:8px;line-height:1.45}
+.need-note:empty{display:none}
+.usps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:9px;font-size:14px;line-height:1.4}
+.usps li{display:flex;gap:10px;align-items:flex-start}
+.usps svg{flex:none;margin-top:1px}
+.usps .intro{font-size:13px;color:var(--muted)}
+.sumbox{margin-top:16px;border:1px solid #D9D9D2;border-radius:var(--radius);padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.05)}
+.sum-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sum-row .l{font-size:14px;color:var(--muted)}
+.sum-total{font-family:"Lexend Deca";font-size:32px;font-weight:700;line-height:1.1;margin-top:4px}
+.sum-alt{font-size:13px;color:var(--muted);margin-top:2px}
+.sum-pp{text-align:right;font-size:14px;line-height:1.35}
+.sum-pp b{font-family:"Lexend Deca";font-size:16px}
+.sum-pp .off{display:block;margin-top:3px;color:var(--cta-d);font-weight:700;font-size:12.5px}
+.sum-pp s{color:var(--muted);font-size:12.5px}
+.vatsw{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:0;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.vatsw .tr{width:34px;height:20px;border-radius:99px;background:#D6D6CF;position:relative;transition:background .15s;flex:none}
+.vatsw .tr::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.vatsw[aria-checked="true"] .tr{background:var(--cta)}
+.vatsw[aria-checked="true"] .tr::after{transform:translateX(14px)}
+.save{display:flex;gap:8px;align-items:center;margin-top:12px;background:var(--green-l);color:var(--cta-d);border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:700}
+.cfg-line{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+.stock{display:flex;align-items:center;gap:9px;margin-top:14px;font-size:13px;color:var(--muted);line-height:1.4}
+.stock b{color:#2F7D3B}
+.stock .dot{width:9px;height:9px;margin:0 4.5px;border-radius:50%;background:#3E9B4F;flex:none;animation:pulse 2.2s infinite}
+.stock.low b{color:#A86A00}.stock.low .dot{background:#E5A100;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(62,155,79,.45)}70%{box-shadow:0 0 0 7px rgba(62,155,79,0)}100%{box-shadow:0 0 0 0 rgba(62,155,79,0)}}
+.deliv{display:flex;gap:9px;align-items:center;margin:8px 0 12px;font-size:13px;line-height:1.4;color:var(--muted)}
+.deliv b{color:var(--ink);font-size:14px}
+.deliv a{color:var(--ink);font-weight:700}
+.deliv svg{flex:none}
+.cta{width:100%;border:0;background:var(--cta);color:#fff;font:700 17px "Lexend Deca";padding:16px;border-radius:12px;transition:background .15s,transform .1s;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 6px 16px rgba(85,122,42,.28);cursor:pointer}
+.cta:hover{background:var(--cta-d)}
+.cta:active{transform:translateY(1px)}
+[hidden]{display:none!important}
+.cta2{width:100%;margin-top:10px;background:#fff;border:1.5px solid #CFCFC7;color:var(--ink);font:700 15px "Lexend Deca";padding:13px;border-radius:12px;display:flex;gap:8px;justify-content:center;align-items:center;cursor:pointer}
+.cta2:hover{background:var(--bg)}
+.mailme{margin-top:10px}
+.mailme label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.mailme .own-row button{border:0;background:var(--ink);color:#fff;font:600 14px "Lexend Deca";padding:0 16px;border-radius:0 10px 10px 0}
+.mailme .own-row input:focus{outline:none;border-color:var(--cta)}
+.mm-note{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.45}
+.mm-ok{display:flex;gap:8px;align-items:flex-start;margin-top:10px;background:var(--green-l);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45;color:var(--cta-d)}
+.trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.trust span{display:inline-flex;align-items:center;gap:5px}
+.trust .stars{color:#F2B01E;letter-spacing:1px;font-size:13px}
+.trust b{color:var(--ink)}
+
+/* mobile bar */
+.mbar{display:none}
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr;padding:0 0 40px;gap:0}
+  body{padding-bottom:96px}
+  .stage{position:sticky;top:0;height:44vh;min-height:300px;border-radius:0;z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.06)}
+  .st-hint{display:none}
+  .sides{grid-template-columns:1fr!important}
+  .sides .card{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center}
+  .sides .card b{grid-column:1}.sides .card span{grid-column:1}
+  .sides .card .delta{grid-column:2;grid-row:1/3;margin:0}
+  .qrow{grid-template-columns:1fr auto;padding:12px 14px}
+  .qrow .pp{grid-column:1;grid-row:2}.qrow .sv{grid-column:2;grid-row:2;text-align:right}
+  .qrow .tt{grid-column:2;grid-row:1}
+  .val{max-width:46%}
+  .st-title{display:none}
+  .st-sub{margin:0;color:var(--ink);font-size:12px}
+  .st-top>div:first-child{padding:6px 10px;border-radius:99px;max-width:68%}
+  .st-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st-bottom{bottom:10px}
+  .panel{padding:18px 18px 0}
+  h1{font-size:26px}
+  .cards,.sides{grid-template-columns:repeat(3,1fr)}
+  .card{padding:9px}
+  .card b{font-size:14px}
+  .need{margin-left:0}
+  .qty-top{flex-wrap:wrap}
+  .st-ctrls button .lbl{display:none}
+  .st-ctrls button{padding:9px 12px}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:12px;align-items:center;box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+  .mbar .p{font-family:"Lexend Deca";font-weight:700;font-size:19px}
+  .mbar .s{font-size:12px;color:var(--muted)}
+  .mbar .cta{width:auto;margin-left:auto;padding:12px 18px;font-size:15px}
+}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:min(520px,92vw);transition:all .25s;z-index:50;line-height:1.45}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ================= productpagina rond de calculator ================= */
+.sitehead{background:#000;color:#fff}
+.sh-in{max-width:1360px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:28px}
+.logo{font-family:"Lexend Deca";font-weight:700;font-size:24px;letter-spacing:-.3px;color:#fff;text-decoration:none;white-space:nowrap}
+.logo span{color:var(--green)}
+.sh-search{flex:1;max-width:620px;display:flex;background:#fff;border-radius:6px;overflow:hidden}
+.sh-search div{flex:1;padding:11px 14px;color:#8a8a85;font-size:14px}
+.sh-search b{background:var(--green);width:46px;display:grid;place-items:center}
+.sh-meta{margin-left:auto;font-size:13px;line-height:1.35;color:#fff}
+.sh-meta strong{font-family:"Lexend Deca";font-size:15px}
+.sh-cart{display:flex;align-items:center;gap:8px;font-size:14px}
+.sitenav{background:var(--green)}
+.sn-in{max-width:1360px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:26px;height:52px;overflow-x:auto;scrollbar-width:none}
+.sn-in::-webkit-scrollbar{display:none}
+.sn-in a{color:#fff;text-decoration:none;font-family:"Lexend Deca";font-size:15px;white-space:nowrap}
+.sn-in .offerte{margin-left:auto;background:#fff;color:var(--cta);padding:9px 14px;border-radius:5px;font-weight:600}
+.crumbs{max-width:1360px;margin:0 auto;padding:16px 24px 0;font-size:13px;color:var(--muted)}
+.crumbs a{color:var(--muted);text-decoration:none}.crumbs a:hover{text-decoration:underline}
+.crumbs span{margin:0 6px;color:#b9b9b3}
+
+.ps{padding:80px 24px}
+.ps.alt{background:var(--bg)}
+.pp-in{max-width:1360px;margin:0 auto}
+.ps h2{font-size:clamp(26px,3vw,36px);line-height:1.15;margin:0 0 10px;letter-spacing:-.4px}
+.ps .sub{color:var(--muted);font-size:17px;margin:0 0 36px;max-width:640px;line-height:1.5}
+.ph{border:1.5px dashed #c9c9c2;border-radius:var(--radius);background:repeating-linear-gradient(135deg,#f3f3ef 0 12px,#eeeeea 12px 24px);color:#7d7d77;font-size:13px;line-height:1.4;display:grid;place-items:center;text-align:center;padding:14px}
+
+/* google-score + reviews (sjabloon Koops 11-12) */
+.g{width:18px;height:18px;flex:none}
+.gbar{position:relative;display:inline-block;width:90px;height:16px;flex:none;vertical-align:middle}
+.gbar span{position:absolute;inset:0;background-repeat:repeat-x;background-size:18px 16px}
+.gbar .leeg{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath fill='%23dcdcd6' d='M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z'/%3E%3C/svg%3E")}
+.gbar .vol{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath fill='%23fbbc04' d='M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z'/%3E%3C/svg%3E")}
+.gscore{display:inline-flex;align-items:center;gap:9px;margin:10px 0 2px;color:var(--ink);text-decoration:none;font-size:14.5px}
+.gscore b{font-family:"Lexend Deca"}
+.gscore:hover span.t{text-decoration:underline}
+.rv-h{display:flex;justify-content:space-between;align-items:center}
+.rstars{display:flex;gap:2px}.rstars svg{width:16px;height:16px}
+a.rv{text-decoration:none;color:var(--ink);transition:transform .2s,box-shadow .2s}
+a.rv:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.06)}
+.rv .who b{font-weight:700}
+.rv-score .g{width:24px;height:24px}
+.av.av-g{background:#fff;box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center}
+.av.av-g .g{width:20px;height:20px}
+/* reviews */
+.rv-top{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:32px}
+.rv-top .sub{margin:0}
+.rv-score{display:flex;align-items:center;gap:12px;margin-left:auto;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.rv-score b{font-family:"Lexend Deca";font-size:30px}
+.rv-score .stars{color:#EABE12;font-size:18px;letter-spacing:1px}
+.rv-score small{display:block;color:var(--muted);font-size:13px}
+.rv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.rv{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;gap:14px}
+.rv .stars{color:#EABE12;letter-spacing:1px}
+.rv q{quotes:none;font-size:16px;line-height:1.55;color:var(--ink)}
+.rv .who{margin-top:auto;display:flex;align-items:center;gap:10px;font-size:14px}
+.rv .av{width:36px;height:36px;border-radius:50%;background:var(--green-l);color:var(--cta);display:grid;place-items:center;font-family:"Lexend Deca";font-weight:700;flex:none}
+.rv .who small{display:block;color:var(--muted);font-size:12px}
+.ugc{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.ugc .ph{aspect-ratio:4/3}
+.rv-foot{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--cta);color:#fff;text-decoration:none;font-family:"Lexend Deca";font-weight:600;font-size:16px;padding:14px 22px;border-radius:10px;box-shadow:0 6px 16px rgba(85,122,42,.25)}
+.btn:hover{background:var(--cta-d)}
+.lnk{color:var(--cta);font-weight:600;text-decoration:none}.lnk:hover{text-decoration:underline}
+
+/* waarom */
+.why{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}
+.why .ph{aspect-ratio:4/5;position:sticky;top:24px}
+.wl{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.wl li{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:grid;grid-template-columns:40px 1fr;gap:4px 14px}
+.wl .ic{grid-row:1/3;width:40px;height:40px;border-radius:10px;background:var(--green-l);display:grid;place-items:center}
+.wl h3{margin:0;font-size:18px}
+.wl p{margin:0;color:#4a4a46;line-height:1.55;font-size:15px}
+
+/* specs + tips */
+.spt{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:32px;align-items:start}
+.specs{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:15px}
+.specs th,.specs td{text-align:left;padding:13px 18px;border-bottom:1px solid var(--line);vertical-align:top}
+.specs tr:last-child th,.specs tr:last-child td{border-bottom:0}
+.specs th{width:42%;font-weight:600;color:var(--muted);background:#fbfbf9}
+.tips{background:#000;color:#fff;border-radius:var(--radius);padding:28px}
+.tips h3{margin:0 0 16px;font-size:22px}
+.tips ul{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+.tips li{display:grid;grid-template-columns:22px 1fr;gap:10px;line-height:1.5;font-size:15px;color:#e8e8e4}
+.tips a{color:#b7d48a}
+
+/* faq */
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px}
+.faq details{border-bottom:1px solid var(--line);padding:4px 0}
+.faq summary{list-style:none;cursor:pointer;padding:16px 36px 16px 0;font-family:"Lexend Deca";font-weight:500;font-size:17px;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";position:absolute;right:6px;top:50%;width:10px;height:10px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+.faq details[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+.faq details p{margin:0 0 18px;color:#4a4a46;line-height:1.6;max-width:640px}
+.faq .help{background:var(--green-l);border-radius:var(--radius);padding:22px;margin-top:24px;font-size:15px;line-height:1.5}
+.faq .help b{font-family:"Lexend Deca";display:block;font-size:18px;margin-bottom:4px}
+.faq .help p{margin:0 0 14px;color:var(--muted)}
+.ctb{display:grid;gap:8px}
+.ctb a{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 14px;color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
+.ctb a:hover{border-color:var(--green);transform:translateY(-1px)}
+.ctb svg{width:22px;height:22px;flex:none;color:var(--cta)}
+.ctb span{font-size:13.5px;color:var(--muted);line-height:1.3}
+.ctb span b{font-family:"Open Sans";font-size:15px;color:var(--ink);margin:0;font-weight:700}
+.x{background:#fff3c4;border-radius:4px;padding:1px 5px;font-weight:600;color:#6b5400}
+
+/* cross-sell */
+.xs{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.xc{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:8px}
+.xc .ph{aspect-ratio:1;font-size:12px}
+.xc h3{margin:6px 0 0;font-size:16px;line-height:1.3}
+.xc p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+.xc .row{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px}
+.xc .pr{font-family:"Lexend Deca";font-weight:700;font-size:18px}
+.xc button{border:1.5px solid var(--cta);background:#fff;color:var(--cta);border-radius:8px;padding:8px 12px;font-weight:600;font-size:14px}
+.xc button:hover{background:var(--green-l)}
+
+/* zekerheid + footer */
+.trustrow{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.tr4{display:grid;grid-template-columns:40px 1fr;gap:4px 14px;align-items:start}
+.tr4 .ic{grid-row:1/3;width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center}
+.tr4 b{font-family:"Lexend Deca";font-size:16px}
+.tr4 span{color:#4a4a46;font-size:14px;line-height:1.5}
+.sitefoot{background:#242424;color:#cfcfca;font-size:14px}
+.sf-in{max-width:1360px;margin:0 auto;padding:40px 24px;display:flex;gap:40px;flex-wrap:wrap;justify-content:space-between;line-height:1.7}
+.sf-in .logo{font-size:20px}
+
+@media (max-width:900px){
+  .sh-in{padding:12px 16px;gap:12px}
+  .logo{font-size:19px}
+  .sh-search,.sh-meta{display:none}
+  .sh-cart{margin-left:auto}
+  .sn-in{padding:0 16px;gap:20px;height:46px}
+  .sn-in .offerte{display:none}
+  .crumbs{padding:10px 16px;background:#fff}
+  .ps{padding:56px 18px}
+  .ps .sub{margin-bottom:26px;font-size:16px}
+  .rv-grid,.xs{grid-template-columns:1fr 1fr}
+  .rv-grid .rv:nth-child(n+5){display:none}
+  .rv-score{margin-left:0}
+  .ugc{grid-template-columns:repeat(2,1fr)}
+  .why,.spt,.faq{grid-template-columns:1fr;gap:28px}
+  .why .ph{position:static;aspect-ratio:16/10}
+  .trustrow{grid-template-columns:1fr 1fr;gap:22px}
+}
+@media (max-width:560px){
+  .rv-grid{grid-template-columns:1fr}
+  .rv-grid .rv:nth-child(n+4){display:none}
+  .xs{grid-template-columns:1fr 1fr;gap:12px}
+  .xc{padding:10px}
+  .xc .row{flex-direction:column;align-items:stretch}
+  .trustrow{grid-template-columns:1fr}
+  .specs th,.specs td{padding:11px 12px;font-size:14px}
+}
+
+/* ---- aanpassingen 18-12: niets grijs, staffel met doorgestreepte prijs, winkelwagen ---- */
+.step.locked{background:#fff;border-color:var(--line)}
+.step.locked .step-h{cursor:pointer}
+.step.locked .st{color:var(--ink);font-weight:600}
+.step.locked .num{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+.step.locked .val{display:block}
+.val .todo{color:#B25E00;font-weight:600;font-size:13.5px}
+.steps.all .step .num{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.steps.all .step.done .num{background:var(--green);color:#fff;box-shadow:none}
+.steps.all .step{border-color:var(--line);box-shadow:none}
+.steps.all .step-h{cursor:default;padding-bottom:6px;min-height:0}
+.b2b{margin:14px 0 4px;padding:12px 0 4px;border-top:1px solid var(--line);animation:sumin .4s cubic-bezier(.2,.8,.2,1)}
+.b2b-t{font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.b2b-m{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.b2b-band,.b2b-dup{display:flex;align-items:center;gap:40px;width:max-content}
+.b2b-band{animation:b2bscroll 22s linear infinite}
+.b2b-dup{padding-right:40px}
+.b2b img{height:30px;width:auto;filter:brightness(0) opacity(.5)}
+.b2b img[src*="racesquare"]{height:44px;margin:-7px 0}
+@keyframes b2bscroll{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.b2b-band{animation:none;flex-wrap:wrap}.b2b-dup{display:none}}
+.sw[aria-pressed="true"]::before{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D1D1B' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat;box-shadow:0 1px 3px rgba(0,0,0,.25);z-index:1}
+#colorName{display:none}
+.steps.all .step .val{display:block;font-weight:600}
+.steps.all .step .edit{display:none}
+.gscore{margin:16px 0 20px}
+.from{margin-bottom:0}
+@media (max-width:900px){
+  .mbar{padding:14px 18px calc(14px + env(safe-area-inset-bottom));gap:16px}
+  .mbar .p{font-size:21px;line-height:1.15;margin-bottom:4px}
+  .mbar .s{font-size:13px;line-height:1.4;white-space:nowrap}
+  .mbar .p small{font-family:"Open Sans";font-size:12px;font-weight:600;color:var(--muted);margin-left:4px}
+  .mbar .cta{white-space:nowrap;padding:14px 20px}
+}
+.st-top > div:first-child{display:none}
+.st-top{justify-content:flex-end}
+.nudge{all:unset;cursor:pointer;margin:-2px 0 4px 16px;font-size:13px;font-weight:600;color:var(--green-d);text-decoration:underline;text-underline-offset:3px}
+.nudge:hover{color:var(--cta-d)}
+.qrow .pp s{margin-right:4px}
+.qrow .tt s,.sum-was,.mwas,.cart-pr s,.qrow .pp s,.sum-pp s{color:var(--muted);font-weight:500;text-decoration:line-through}
+.qrow .tt s{font-size:12.5px;margin-right:7px}
+.qrow .tt{min-width:0;white-space:nowrap}
+.sum-was{font-size:14px;margin-top:6px;line-height:1}
+.mwas{display:block;font-size:11.5px;line-height:1}
+.cart-ov{position:fixed;inset:0;background:rgba(20,20,18,.45);z-index:60;opacity:0;transition:opacity .25s}
+.cart-ov.in{opacity:1}
+.cart{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:#fff;z-index:61;padding:22px 22px 24px;overflow-y:auto;transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;gap:14px;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+.cart.in{transform:none}
+body.cart-open{overflow:hidden}
+.cart-h{display:flex;align-items:center;gap:10px}
+.cart-h h2{font-size:19px;margin:0;flex:1}
+.cart-x{border:0;background:var(--bg);width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1}
+.cart-item{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px}
+.cart-item img{width:84px;height:84px;object-fit:cover;border-radius:8px;background:var(--bg)}
+.cart-item b{font-size:14.5px;line-height:1.4;display:block}
+.cart-pr{margin-top:6px;font-family:"Lexend Deca";font-weight:700;font-size:18px}
+.cart-pr s{font-family:"Open Sans";font-size:13px;margin-right:8px}
+.cart-note{margin:0;font-size:13.5px;color:var(--muted)}
+.cart h3{margin:6px 0 0;font-size:16px}
+.cart-ups{display:grid;gap:10px}
+.up{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px}
+.up.on{border-color:var(--green);background:var(--green-l)}
+.up-ph{width:52px;height:52px;border-radius:8px;border:1.5px dashed #c9c9c2;font-size:9.5px;color:#7d7d77;display:grid;place-items:center;text-align:center;line-height:1.2}
+.up-t b{display:block;font-size:14px;line-height:1.3}
+.up-t span{font-size:12.5px;color:var(--muted)}
+.up-r{text-align:right;display:grid;gap:6px;justify-items:end}
+.up-r b{font-size:14px}
+.up-r button{border:1.5px solid var(--cta);background:#fff;color:var(--cta);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.up.on .up-r button{background:var(--cta);color:#fff}
+.cart-sum{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+.cart-sum b{font-family:"Lexend Deca";font-size:22px}
+.cart .cta{margin-top:0}
+.cart-foot{position:sticky;bottom:-24px;background:#fff;margin:auto -22px -24px;padding:0 22px 18px;display:grid;gap:8px;box-shadow:0 -8px 16px rgba(255,255,255,.9)}
+.cart-back{border:0;background:none;color:var(--muted);text-decoration:underline;padding:4px}
+@media (max-width:900px){
+  .cart{top:auto;left:0;width:100vw;max-height:92vh;border-radius:18px 18px 0 0;transform:translateY(100%)}
+  .cart.in{transform:none}
+}
+@media (prefers-reduced-motion:reduce){.cart,.cart-ov{transition:none}}
+</style>
+</head>
+<body>
+<header class="sitehead">
+  <div class="sh-in">
+    <a class="logo" href="https://ballondrukkerij.nl/">Ballon<span>drukkerij.nl</span></a>
+    <div class="sh-search"><div>Zoek bijv. reuzeballon of helium</div><b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></b></div>
+    <div class="sh-meta"><strong>085-7600475</strong><br>Ma-Do 8:00-17:00 · Vr 8:00-15:00</div>
+    <div class="sh-cart"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 4h2l2.4 11h10.8L21 8H6.2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>€ 0,00</div>
+  </div>
+</header>
+<nav class="sitenav" aria-label="Categorieën">
+  <div class="sn-in">
+    <a href="#">Ballonnen met logo</a><a href="#">Reuzeballonnen</a><a href="#">Hartjesballonnen</a><a href="#">Punchballonnen</a><a href="#">Accessoires</a><a href="#">Over ons</a>
+    <a class="offerte" href="#">Offerte aanvragen</a>
+  </div>
+</nav>
+<div class="crumbs"><a href="#">Home</a><span>›</span><a href="#">Ballonnen met logo</a><span>›</span>Bedrukte ballonnen 1 kleur</div>
+
+<div class="wrap" id="config">
+  <!-- 3D stage -->
+  <section class="stage" id="stage" aria-label="3D-voorbeeld van je ballon">
+    <div class="loading" id="loading">Ballon wordt opgeblazen…</div>
+    <div class="st-top">
+      <div>
+        <div class="st-title">Jouw ballon in 3D</div>
+        <div class="st-sub" id="stSub">33 cm · Pastel Red · opdruk in wit</div>
+      </div>
+      <div class="side-chip" id="sideChip">Voorkant</div>
+    </div>
+    <div class="st-bottom">
+      <div class="st-ctrls">
+        <button id="bFront" aria-pressed="false" title="Toon voorkant"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span class="lbl">Voorkant</span></button>
+        <button id="bBack" aria-pressed="false" title="Toon achterkant"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/></svg><span class="lbl">Achterkant</span></button>
+        <button id="bSpin" aria-pressed="false" title="Laat de ballon draaien"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg><span class="lbl">Draaien</span></button>
+        <button id="bScene" aria-pressed="false" title="Bekijk de ballon buiten"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="lbl">Buiten</span></button>
+        <button id="bShot" title="Download dit voorbeeld"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg><span class="lbl">Download</span></button>
+      </div>
+      <div class="st-hint">Sleep om te draaien · scroll of knijp om te zoomen</div>
+    </div>
+  </section>
+
+  <!-- configurator -->
+  <section class="panel">
+    <div class="lead">Ballonnen met logo · 33 cm · biologisch afbreekbaar latex</div>
+    <h1>Bedrukte ballonnen 1 kleur</h1>
+    <div class="from" id="from">Al vanaf € 0,11 per ballon</div>
+    <a class="gscore" href="#reviews"><svg class="g" viewBox="0 0 48 48" aria-label="Google" role="img"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span class="gbar" aria-hidden="true"><span class="leeg"></span><span class="vol" style="width:98%"></span></span><span class="t"><b>4,9</b> uit 59 Google-reviews</span></a>
+
+    <div class="steps all">
+    <section class="step locked" data-step="1">
+      <button class="step-h" type="button"><span class="num">1</span><span class="st">Kies je ballon</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="cards" id="types"></div>
+        <div class="chips" id="series" hidden></div>
+      </div>
+    </section>
+    <section class="step locked" data-step="2">
+      <button class="step-h" type="button"><span class="num">2</span><span class="st">Kies je ballonkleur</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="swatches" id="colors"></div>
+        <div class="sel-name" id="colorName"></div>
+      </div>
+    </section>
+    <section class="step locked" data-step="3">
+      <button class="step-h" type="button"><span class="num">3</span><span class="st">Jouw opdruk</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="print-tabs" role="group" aria-label="Soort opdruk">
+          <button id="tLogo" aria-pressed="true">Logo uploaden</button>
+          <button id="tText" aria-pressed="false">Tekst typen</button>
+        </div>
+        <div class="slots" id="slots"></div>
+        <div class="note">Formaat: .jpg .png .svg .psd .zip .pdf. Je logo wordt zo groot mogelijk op de ballon gedrukt.</div>
+        <div class="step-act"><button class="nextbtn" id="next3" disabled>Volgende</button><button class="linkbtn" id="later3">Geen logo bij de hand? Mail het later</button></div>
+      </div>
+    </section>
+    <section class="step locked" data-step="4">
+      <button class="step-h" type="button"><span class="num">4</span><span class="st">Kies je drukkleur</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="swatches" id="inks"></div>
+        <div class="custom-row" id="customRow">
+          <input type="color" id="customColor" value="#E30613" aria-label="Eigen drukkleur voor het voorbeeld">
+          <input type="text" id="customCode" placeholder="Pantone- of kleurcode (optioneel)">
+        </div>
+        <div class="warn" id="warn"></div>
+        <div class="step-act" id="act4" hidden><button class="nextbtn" id="next4">Volgende</button></div>
+      </div>
+    </section>
+    <section class="step locked" data-step="5">
+      <button class="step-h" type="button"><span class="num">5</span><span class="st">Kies de bedrukking</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="sides" id="sides"></div>
+      </div>
+    </section>
+    <section class="step locked" data-step="6">
+      <button class="step-h" type="button"><span class="num">6</span><span class="st">Kies het aantal</span><span class="val"></span><span class="edit">Wijzig</span></button>
+      <div class="step-b">
+        <div class="qlist" id="qlist" role="group" aria-label="Aantal ballonnen"></div>
+        <button class="linkbtn qmore" id="qMore" type="button">Meer aantallen tonen</button>
+        <div class="own">
+          <div class="own-l">Vul zelf een aantal in</div>
+          <div class="own-row"><input type="number" id="need" min="1" inputmode="numeric" placeholder="Bijv. 120"><button type="button" id="needOk">Bevestig aantal</button></div>
+          <div class="need-note" id="needNote"></div>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <div class="sumbox" id="sumbox">
+      <div class="sum-row">
+        <span class="l">Totaal</span>
+        <button class="vatsw" id="vatSw" type="button" role="switch" aria-checked="false"><span class="tr"></span>Prijzen excl. btw</button>
+      </div>
+      <div class="sum-row" style="align-items:flex-end;margin-top:2px">
+        <div><div class="sum-total" id="sTot">€ 91,86</div><div class="sum-alt" id="sAlt"></div></div>
+        <div class="sum-pp" id="sPP"></div>
+      </div>
+      <div class="cfg-line" id="cfgLine" hidden></div>
+      <div class="b2b" id="b2b" hidden><div class="b2b-t">Deze bedrijven kozen al voor ons</div><div class="b2b-m"><div class="b2b-band"><img src="logos/tui.webp" alt="TUI" loading="lazy"><img src="logos/racesquare.png" alt="Racesquare Zwolle" loading="lazy"><img src="logos/helloprint.webp" alt="Helloprint" loading="lazy"><img src="logos/zusje.png" alt="'t Zusje" loading="lazy"><span aria-hidden="true" class="b2b-dup"><img src="logos/tui.webp" alt="" data-a="TUI" loading="lazy"><img src="logos/racesquare.png" alt="" data-a="Racesquare Zwolle" loading="lazy"><img src="logos/helloprint.webp" alt="" data-a="Helloprint" loading="lazy"><img src="logos/zusje.png" alt="" data-a="'t Zusje" loading="lazy"></span></div></div></div>
+      <div class="stock" id="stock"><span class="dot"></span><span id="stockTxt"></span></div>
+      <div class="deliv">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
+        <span id="deliv"></span>
+      </div>
+      <button class="cta" id="cta" type="button">In winkelwagen <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="cta2" id="cta2" type="button" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mail mij dit ontwerp met de prijs</button>
+      <form class="mailme" id="mailMe" hidden novalidate>
+        <label for="mmMail">Je e-mailadres</label>
+        <div class="own-row"><input type="email" id="mmMail" autocomplete="email" inputmode="email" placeholder="naam@bedrijf.nl"><button type="submit">Stuur op</button></div>
+        <div class="mm-note" id="mmNote">Je krijgt een afbeelding van je ballon, de prijs en een link waarmee je verdergaat waar je nu bent.</div>
+      </form>
+      <div class="trust">
+        <span><svg width="15" height="15" viewBox="0 0 48 48" aria-label="Google" role="img" style="flex:none"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span class="stars">★★★★★</span><b>4,9</b> uit 59 Google-reviews</span>
+      </div>
+    </div>
+    <ul class="usps">
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span><b>Digitale drukproef</b> ter goedkeuring, pas daarna drukken we</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span><b>In 3 tot 5 werkdagen geleverd</b> na akkoord op je drukproef</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span><b>Eigen drukkerij</b> in Dronten, je belt direct met je drukker</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span><b>100% biologisch afbreekbaar</b> latex</span></li>
+    </ul>
+  </section>
+</div>
+
+<!-- ===== 5b. Specificaties + tips ===== -->
+<section class="ps">
+  <div class="pp-in">
+    <h2>Specificaties</h2>
+    <p class="sub">Alles wat je hierboven kiest, op een rij.</p>
+    <div class="spt">
+      <table class="specs">
+        <tr><th>Formaat</th><td>33 cm (12 inch)</td></tr>
+        <tr><th>Materiaal</th><td>100% natuurlijk latex, biologisch afbreekbaar</td></tr>
+        <tr><th>Kwaliteit</th><td>A-kwaliteit van Sempertex en Belbal</td></tr>
+        <tr><th>Ballonsoorten</th><td>Pastel, Metallic en Sempertex (9 reeksen)</td></tr>
+        <tr><th>Ballonkleuren</th><td>Meer dan 100</td></tr>
+        <tr><th>Drukkleuren</th><td>12 vaste kleuren of je eigen Pantone- of HEX-kleur</td></tr>
+        <tr><th>Bedrukking</th><td>Eenzijdig, tweezijdig of 2-zijdig anders</td></tr>
+        <tr><th>Bestanden</th><td>PDF, AI, EPS, SVG, PNG of JPG</td></tr>
+        <tr><th>Vullen</th><td>Lucht of helium</td></tr>
+        <tr><th>Minimale afname</th><td>25 stuks</td></tr>
+        <tr><th>Levertijd</th><td>3 tot 5 werkdagen na akkoord op je drukproef</td></tr>
+        <tr><th>Meer dan 2.000 stuks</th><td><a class="lnk" href="#">Vraag een offerte aan</a></td></tr>
+      </table>
+      <div class="tips">
+        <h3>Zo valt je logo op</h3>
+        <ul>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b7d48a" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span>Houd tekst kort en kies een duidelijk lettertype. Een ballon rekt uit als je hem opblaast.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b7d48a" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span>Zorg voor contrast: wit op een donkere of felle ballon, zwart of donkerblauw op een lichte. De calculator waarschuwt als je drukkleur wegvalt.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b7d48a" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span>Hele dunne lijnen en kleine letters passen we in overleg aan.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b7d48a" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><span>Twijfel je? Mail je logo naar <a href="mailto:info@ballondrukkerij.nl">info@ballondrukkerij.nl</a>, dan kijken we gratis mee.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 4. Reviews ===== -->
+<section class="ps alt" id="reviews">
+  <div class="pp-in">
+    <div class="rv-top">
+      <div><h2>4,9 uit 59 Google-reviews</h2><p class="sub">Bedrijven, verenigingen en ballondecorateurs over hun bedrukte ballonnen.</p></div>
+      <a class="rv-score" href="https://www.google.com/maps/place/Globalloonz+B.V./@52.5393236,5.6997281,17z" target="_blank" rel="noopener"><svg class="g" viewBox="0 0 48 48" aria-label="Google" role="img"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><b>4,9</b><div><span class="gbar" aria-hidden="true"><span class="leeg"></span><span class="vol" style="width:98%"></span></span><small>59 reviews op Google</small></div></a>
+    </div>
+    <div class="rv-grid">
+      <a class="rv" href="https://www.google.com/maps/place/Globalloonz+B.V./@52.5393236,5.6997281,17z" target="_blank" rel="noopener"><div class="rv-h"><span class="rstars" aria-label="5 sterren"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg></span></div><q>Zeer tevreden van de kwaliteit en de service. Ik heb al eerder ballonnen laten bedrukken, en in mijn ervaring is dit drukwerk toch een pak beter uitgevoerd</q><div class="who"><span class="av av-g"><svg class="g" viewBox="0 0 48 48" aria-label="Google" role="img"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span><div><b>Pieter Van Tichelen</b><small>Google-review · 2 weken geleden</small></div></div></a>
+      <a class="rv" href="https://www.google.com/maps/place/Globalloonz+B.V./@52.5393236,5.6997281,17z" target="_blank" rel="noopener"><div class="rv-h"><span class="rstars" aria-label="5 sterren"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg></span></div><q>Heel tevreden over Globalloonz B.V! Goede communicatie, makkelijk te bestellen en altijd een topservice! Logo's worden mooi gedrukt. Top!</q><div class="who"><span class="av av-g"><svg class="g" viewBox="0 0 48 48" aria-label="Google" role="img"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span><div><b>Jouwballonnen B.V.</b><small>Google-review · 1 week geleden</small></div></div></a>
+      <a class="rv" href="https://www.google.com/maps/place/Globalloonz+B.V./@52.5393236,5.6997281,17z" target="_blank" rel="noopener"><div class="rv-h"><span class="rstars" aria-label="5 sterren"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg></span></div><q>De opdracht was niet standaard. Maar er is zeer goed meegedacht en het resultaat is prima. En betaalbaar én snel!</q><div class="who"><span class="av av-g"><svg class="g" viewBox="0 0 48 48" aria-label="Google" role="img"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span><div><b>Marc Peters</b><small>Google-review</small></div></div></a>
+      <a class="rv" href="https://www.google.com/maps/place/Globalloonz+B.V./@52.5393236,5.6997281,17z" target="_blank" rel="noopener"><div class="rv-h"><span class="rstars" aria-label="5 sterren"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg></span></div><q>Ze dachten mee, aangezien het een last minute bestelling was en ik kon op tijd de ballon afhalen.</q><div class="who"><span class="av av-g"><svg class="g" viewBox="0 0 48 48" aria-label="Google" role="img"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span><div><b>Amparo Deira</b><small>Google-review · 1 jaar geleden</small></div></div></a>
+      <a class="rv" href="https://www.google.com/maps/place/Globalloonz+B.V./@52.5393236,5.6997281,17z" target="_blank" rel="noopener"><div class="rv-h"><span class="rstars" aria-label="5 sterren"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg></span></div><q>Snelle leveringen en ballonnen zoals verwacht mooi bedrukt.</q><div class="who"><span class="av av-g"><svg class="g" viewBox="0 0 48 48" aria-label="Google" role="img"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span><div><b>Fred van Hoorn</b><small>Google-review</small></div></div></a>
+      <a class="rv" href="https://www.google.com/maps/place/Globalloonz+B.V./@52.5393236,5.6997281,17z" target="_blank" rel="noopener"><div class="rv-h"><span class="rstars" aria-label="5 sterren"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#fbbc04" d="M10 0l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L10 14.8 4.2 17.9l1.1-6.5L.6 6.8l6.5-.9z"/></svg></span></div><q>Zeer vriendelijke klantenservice, snelle levering en goede kwaliteit!</q><div class="who"><span class="av av-g"><svg class="g" viewBox="0 0 48 48" aria-label="Google" role="img"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span><div><b>Jonas Braeckman</b><small>Google-review</small></div></div></a>
+    </div>
+    <div class="ugc">
+      <div class="ph">[Klantfoto: beursstand met ballonnen met logo]</div>
+      <div class="ph">[Klantfoto: winkelopening, tros bij de ingang]</div>
+      <div class="ph">[Klantfoto: close-up opdruk op metallic ballon]</div>
+      <div class="ph">[Klantfoto: ballonnenboog bij jubileum]</div>
+    </div>
+    <div class="rv-foot"><a class="btn" href="#config">Stel je ballon samen</a><a class="lnk" href="https://www.google.com/maps/place/Globalloonz+B.V./" target="_blank" rel="noopener">Lees alle reviews op Google</a></div>
+  </div>
+</section>
+
+<!-- ===== 5a. Waarom bij ons ===== -->
+<section class="ps">
+  <div class="pp-in why">
+    <div class="ph">[Foto: de drukkerij in Dronten, zeefdrukmachine met ballonnen en de drukker aan het werk]</div>
+    <div>
+      <h2>Je ziet je ballon voordat we drukken</h2>
+      <p class="sub">Je bestelt rechtstreeks bij de drukkerij in Dronten.</p>
+      <ul class="wl">
+        <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><h3>Eerst zien, dan drukken</h3><p>Hierboven draai je je ballon al rond in 3D. Daarna krijg je een digitale drukproef, en we drukken pas als jij akkoord geeft.</p></li>
+        <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg></span><h3>Op tijd voor je beurs of opening</h3><p>Ballonnen met een opdruk in 1 kleur heb je 3 tot 5 werkdagen na je akkoord in huis. Is je datum krap, bel dan 085-7600475 en we kijken wat er kan.</p></li>
+        <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><rect x="4" y="4" width="16" height="5" rx="1"/><rect x="4" y="11" width="16" height="5" rx="1"/><path d="M4 20h16"/></svg></span><h3>Al vanaf 25 stuks</h3><p>Voor een jubileum met 25 gasten of een landelijke campagne. Bij 1.000 pastel ballonnen betaal je € 0,20 per stuk.</p></li>
+        <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><h3>Je belt met de drukker zelf</h3><p>We drukken alles in onze eigen drukkerij in Dronten. Wie je aan de lijn krijgt, ziet meteen of je logo goed op een ballon komt.</p></li>
+        <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/></svg></span><h3>Natuurlijk latex</h3><p>Onze ballonnen zijn 100% biologisch afbreekbaar en onze ballonstokjes zijn van papier. Laat ze na je feest niet los, maar gooi ze bij het restafval.</p></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 5c. FAQ ===== -->
+<section class="ps">
+  <div class="pp-in faq">
+    <div>
+      <h2>Veelgestelde vragen</h2>
+      <div class="help"><b>Andere vraag?</b><p>We zitten ma-do 8:00-17:00 en vr 8:00-15:00 voor je klaar.</p><div class="ctb"><a href="tel:+31857600475"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span><b>Bellen</b>085-7600475</span></a><a href="https://wa.me/31857600475" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M17.5 14.4c-.3-.2-1.8-.9-2-1s-.5-.1-.7.1-.8 1-.9 1.2-.3.2-.6.1a8.2 8.2 0 0 1-4-3.5c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6a1.1 1.1 0 0 0-.8.4 3.4 3.4 0 0 0-1 2.5 5.9 5.9 0 0 0 1.2 3.1 13.5 13.5 0 0 0 5.2 4.6c1.9.8 2.7.9 3.6.7a3.1 3.1 0 0 0 2-1.4 2.5 2.5 0 0 0 .2-1.4c-.1-.2-.3-.3-.6-.4z"/></svg><span><b>WhatsApp</b>Stuur ons een appje</span></a><a href="mailto:info@ballondrukkerij.nl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span><b>Mailen</b>info@ballondrukkerij.nl</span></a></div></div>
+    </div>
+    <div>
+      <details open><summary>Krijg ik eerst een voorbeeld te zien?</summary><p>Ja. Je ziet je ballon hierboven al in 3D. Na je bestelling krijg je een digitale drukproef, en we drukken pas na jouw akkoord.</p></details>
+      <details><summary>Hoe snel heb ik mijn ballonnen?</summary><p>Binnen 3 tot 5 werkdagen na je akkoord op de drukproef. Heb je een vaste datum en weinig tijd, bel dan 085-7600475.</p></details>
+      <details><summary>Welk bestand moet ik aanleveren?</summary><p>Het liefst een vectorbestand: PDF, AI, EPS of SVG. Een scherpe PNG of JPG kan ook. Heb je je logo nu niet bij de hand, dan mail je het later.</p></details>
+      <details><summary>Wat als mijn logo niet goed op de ballon past?</summary><p>We controleren elk bestand gratis. Dunne lijnen en kleine letters passen we in overleg aan, en in de drukproef zie je hoe het wordt.</p></details>
+      <details><summary>Kan ik bedrukte ballonnen retourneren?</summary><p>Nee. We drukken ze speciaal voor jou, daarom keur je eerst de drukproef goed. Klopt er iets niet bij levering, meld het dan binnen 5 werkdagen.</p></details>
+      <details><summary>Kan ik de ballonnen met helium vullen?</summary><p>Ja, ze zijn geschikt voor lucht en helium. Een heliumtank bestel je direct mee.</p></details>
+      <details><summary>Wat kost de verzending?</summary><p><span class="x">[X verzendkosten en eventuele gratis-verzendgrens]</span></p></details>
+      <details><summary>Ik heb meer dan 2.000 ballonnen nodig.</summary><p>Vraag een offerte aan, dan rekenen we een prijs voor je uit.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 6. Cross-sell ===== -->
+<section class="ps alt">
+  <div class="pp-in">
+    <h2>Maak je bestelling compleet</h2>
+    <p class="sub">Vaak samen besteld met bedrukte ballonnen.</p>
+    <div class="xs">
+      <article class="xc"><div class="ph">[Productfoto: papieren ballonstokjes]</div><h3>Organic ballonstokjes 29 cm, per 25</h3><p>Van papier, je ballonnen blijven rechtop staan</p><div class="row"><span class="pr">€ 4,29</span><button type="button">Voeg toe</button></div></article>
+      <article class="xc"><div class="ph">[Productfoto: snelsluitlintjes wit]</div><h3>100 snelsluitlintjes wit</h3><p>Geen ballonnen meer knopen</p><div class="row"><span class="pr">€ 7,49</span><button type="button">Voeg toe</button></div></article>
+      <article class="xc"><div class="ph">[Productfoto: heliumtank]</div><h3>Heliumtank voor 30 ballonnen</h3><p>Kraan open, ballon erop, klaar</p><div class="row"><span class="pr">€ 29,99</span><button type="button">Voeg toe</button></div></article>
+      <article class="xc"><div class="ph">[Productfoto: ballonnenboom wit]</div><h3>Ballonnenboom 180 cm wit</h3><p>50 ballonnen in één boom bij je ingang</p><div class="row"><span class="pr">€ 24,95</span><button type="button">Voeg toe</button></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 7. Zekerheid ===== -->
+<section class="ps">
+  <div class="pp-in">
+    <h2>Bestellen bij de drukkerij zelf</h2>
+    <p class="sub">&nbsp;</p>
+    <div class="trustrow">
+      <div class="tr4"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg></span><b>Drukproef vóór productie</b><span>We drukken pas na jouw akkoord.</span></div>
+      <div class="tr4"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><b>Persoonlijk advies</b><span>Bel of WhatsApp 085-7600475. Ma-do 8:00-17:00, vr 8:00-15:00.</span></div>
+      <div class="tr4"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><b>Veilig betalen</b><span><span class="x">[X betaalmethoden]</span></span></div>
+      <div class="tr4"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><b>Eigen drukkerij in Dronten</b><span>De Vliet 8, 8253 PB Dronten.</span></div>
+    </div>
+  </div>
+</section>
+
+<footer class="sitefoot">
+  <div class="sf-in">
+    <div><a class="logo" href="#">Ballon<span style="color:var(--green)">drukkerij.nl</span></a><br>Dé specialist in het bedrukken van ballonnen</div>
+    <div>De Vliet 8, 8253 PB Dronten<br>info@ballondrukkerij.nl · 085-7600475</div>
+    <div>KvK 91443830 · btw NL865658407B01<br>[Footerlinks: voorwaarden, privacy, contact]</div>
+  </div>
+</footer>
+
+<div class="mbar">
+  <div><div class="p" id="mTot">€ 91,86</div><div class="s" id="mSub">100 stuks · € 0,92 p/st</div></div>
+  <button class="cta" id="mCta">In winkelwagen</button>
+</div>
+<div class="cart-ov" id="cartOv" hidden></div>
+<aside class="cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cartH" hidden>
+  <div class="cart-h"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="3"><path d="M4.5 12.5l5 5L20 7"/></svg><h2 id="cartH">Toegevoegd aan je winkelwagen</h2><button type="button" class="cart-x" id="cartX" aria-label="Sluiten">×</button></div>
+  <div class="cart-item"><img id="cartImg" alt="Jouw ballon"><div><b id="cartCfg"></b><div class="cart-pr"><s id="cartWas"></s><span id="cartTot"></span></div></div></div>
+  <p class="cart-note">Je krijgt eerst een digitale drukproef. We drukken pas na jouw akkoord.</p>
+  <h3>Maak het compleet</h3>
+  <div class="cart-ups" id="cartUps"></div>
+  <div class="cart-foot"><div class="cart-sum"><span>Totaal in je winkelwagen</span><b id="cartSum"></b></div>
+  <button type="button" class="cta" id="cartGo">Naar je winkelwagen <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  <button type="button" class="cart-back" id="cartBack">Verder kijken</button></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* =========================================================
+   DATA: staffelprijzen (incl. btw) zoals op ballondrukkerij.nl, 14-12-2026
+   ========================================================= */
+const P = {
+  pastel:{
+    een:[[25,56.53],[50,77.73],[75,84.8],[100,91.86],[150,98.93],[200,106.01],[250,113.06],[300,123.63],[500,155.6],[750,177.83],[1000,200.41],[1250,222.29],[1500,244.52],[1750,266.22],[2000,287.91],[5000,570.99]],
+    twee:[[25,101.25],[50,122.66],[75,129.79],[100,137.93],[150,144.06],[200,151.21],[250,158.33],[300,165.47],[500,201.47],[750,223.7],[1000,246.28],[1250,268.16],[1500,290.38],[1750,312.08],[2000,333.78],[5000,616.86]],
+    anders:[[25,106.25],[50,127.66],[75,134.79],[100,141.93],[150,149.06],[200,156.21],[250,163.33],[300,170.47],[500,206.47],[750,228.7],[1000,251.28],[1250,273.16],[1500,295.38],[1750,317.08],[2000,338.78]]
+  },
+  metallic:{
+    een:[[25,69.36],[50,91.25],[75,98.99],[100,106.79],[150,115.19],[200,123.69],[250,132.29],[300,140.69],[500,178.99],[750,202.99],[1000,231.19],[1250,259.49],[1500,287.69],[1750,305.99],[2000,344.99]],
+    twee:[[25,120.09],[50,143.06],[75,151.22],[100,159.36],[150,168.25],[200,177.16],[250,186.04],[300,194.92],[500,230.49],[750,260.13],[1000,289.84],[1250,319.41],[1500,349.05],[1750,385.83],[2000,407.99]],
+    anders:[[25,120.09],[50,143.06],[75,151.22],[100,159.36],[150,168.25],[200,177.16],[250,186.04],[300,194.92],[500,230.49],[750,260.13],[1000,289.84],[1250,319.41],[1500,349.05],[1750,385.83],[2000,407.99]]
+  },
+  semp:{
+    een:[[25,79.41],[50,85.53],[75,91.6],[100,97.72],[150,109.9],[200,122.08],[250,134.26],[300,146.49],[500,194.49],[600,206.38],[750,224.21],[1000,269.33],[1250,314.62],[1500,360.99],[1750,405.14],[2000,450.64]],
+    twee:[[25,101.78],[50,106.85],[75,111.85],[100,136.93],[150,155.77],[200,167.95],[250,180.13],[300,192.36],[500,240.36],[600,252.25],[750,270.08],[1000,315.2],[1250,360.49],[1500,406.86],[1750,451.01],[2000,496.51]],
+    anders:[[25,119.99],[50,124.99],[75,129.99],[100,138.99],[150,160.77],[200,172.95],[250,185.13],[300,197.36],[500,245.36],[750,275.08],[1000,320.2],[1250,365.49],[1500,411.86],[1750,456.01],[2000,501.51]]
+  },
+  sempSR:{ // Sempertex Silk en Reflex
+    een:[[25,84.99],[50,98.99],[75,112.39],[100,129.99],[150,152.99],[200,179.99],[250,205.99],[300,233.79],[500,344.99],[750,487.5],[1000,600],[1250,712.5],[1500,840],[1750,962.5],[2000,1080]],
+    twee:[[25,127.99],[50,139.99],[75,156.99],[100,169.99],[150,195.95],[200,222.87],[250,249.99],[300,276.79],[500,383.99],[750,530.5],[900,598],[1000,643],[1250,755.5],[1500,883],[1750,1005.5],[2000,1123]],
+    anders:[[25,132.99],[50,144.99],[75,161.99],[100,174.99],[150,200.95],[200,227.99],[250,254.99],[300,281.79],[500,388.99],[750,535.5],[1000,648],[1250,760.5],[1500,888],[1750,1010.5],[2000,1128]]
+  }
+};
+
+/* kleuren: namen van de site, hex benaderd voor het voorbeeld */
+const C_PASTEL = [["Red","#D7262E"],["White","#F4F4F0"],["Sky Blue","#79C3E8"],["Pink","#F2A9C4"],["Yellow","#F6E15A"],["Orange","#EF7A1F"],["Apple Green","#A9CF5A"],["Lavender","#B79AD1"],["Rose","#E07AA0"],["Leaf Green","#2E7D3A"],["Mid Blue","#1C76B8"],["Turquoise","#1BB3B5"],["Lime Green","#7DC243"],["Cornflower Blue","#5B86C9"],["Night Blue","#23306F"],["Bright Yellow","#F7D417"],["Light Green","#8CC63F"],["Bright Green","#3AA655"],["Royal Blue","#2049A5"],["Black","#1E1E1E"],["Wild Pigeon","#8E93A6"],["Royal Lilac","#7B4FA0"],["Cocoa Brown","#6B4A35"],["Clear","#EEF3F6"],["Fuchsia","#D6337F"],["Assorti","multi"]];
+const C_METALLIC = [["Gold","#C9A43C"],["Silver","#B9BCC2"],["Black","#262626"],["Pearl","#F1ECE2"],["Cherry Red","#B3141E"],["Purple","#6A2C8E"],["Green","#1F8A3E"],["Fuchsia","#C8277A"],["Blue","#1E4FA8"],["Pink","#F0A3C0"],["Light Blue","#7EB9E3"],["Light Green","#94C95A"],["Lavender","#A98CCB"],["Royal Blue","#23409A"],["Bright Yellow","#F2CB1F"],["Lime Green","#8DC63F"],["Rose Gold","#D9A48F"],["Turquoise","#22AFB0"],["Orange","#E8731E"],["Assorti","multi"]];
+const SEMP = {
+  "Fashion":{f:"pastel",c:[["White","#F7F7F4"],["Pink","#F6B3C8"],["Rosewood","#B9727A"],["Fuchsia","#D1307F"],["Red","#D3202B"],["Imperial Red","#B5121B"],["Merlot","#6E1A2B"],["Yellow","#F8E25A"],["Honey Yellow","#F2B630"],["Mustard","#D3A02A"],["Eucalyptus","#8FA88E"],["Shamrock Green","#2F9E4E"],["Green","#2F8F3A"],["Lime Green","#88C540"],["Forest Green","#24553A"],["Deep Teal","#155E63"],["Aquamarine","#6FD0C8"],["Caribbean Blue","#1FA8D6"],["Blue","#1F5FB5"],["Royal Blue","#213E9A"],["Navy Blue","#1B2A55"],["Lilac","#B9A0D6"],["Violet","#5E2D8C"],["Blush","#F1C6C0"],["Sunset Orange","#F26A3D"],["Orange","#F08A21"],["White Sand","#E9DFCD"],["Latte","#C8A887"],["Coffee","#8A6A4E"],["Chocolate Brown","#4E3325"],["Black","#1A1A1A"],["Grey","#9A9C9F"],["Almond White","#EFE6D6"],["Candy Pink","#F48FB4"],["Rose","#E6849F"],["Cosmo Pink","#EE6FA8"],["Periwinkle Blue","#8F9BD8"],["Creamy Blush","#F3D4C8"],["Mocha","#9C7A66"],["Urban Grey","#6E7175"]]},
+  "Pastel Dusk":{f:"dusk",c:[["Cream","#F1E3C8"],["Rose","#E3B4B4"],["Blue","#A9C1D9"],["Lavender","#C2B2D6"],["Green Tea","#C7D3A8"]]},
+  "Pastel Matte":{f:"matte",c:[["Pink","#F3BFD0"],["Yellow","#F6E7A1"],["Green","#B9DDB0"],["Blue","#B3D4EE"],["Lilac","#CDB9E3"],["Malibu Peach","#F6C3A5"],["Melon","#F5A37E"],["Nude","#E2C2A8"]]},
+  "Satin Pearl":{f:"pearl",c:[["White","#F6F3EE"],["Pearl","#EFE8DC"],["Pink","#F2C6D3"],["Green","#CFE3C0"],["Blue","#C3D8EE"],["Lilac","#D6C6E6"],["Silver","#C9CACC"]]},
+  "Metallic":{f:"metallic",c:[["Fuchsia","#B92876"],["Red","#A9141D"],["Green","#1C7A3A"],["Blue","#1D4A9E"],["Rose Gold","#D5A08A"],["Gold","#C49B38"],["Black","#262626"]]},
+  "Crystal":{f:"crystal",c:[["Clear","#EEF3F6"]]},
+  "Neon":{f:"neon",c:[["Fuchsia","#FF2D9B"],["Yellow","#EAFF3A"],["Green","#52F25A"],["Blue","#2E8BFF"],["Orange","#FF7A1A"]]},
+  "Silk":{f:"silk",c:[["Oyster White","#F1EDE6"],["Pink Blossom","#EBC0C8"],["Cool Mint","#BFE3D3"],["Arctic Blue","#B6CFE6"],["Light Amethyst","#C9B5DD"],["Gold Dust","#D7BE86"],["Cream Pearl","#EFE2C8"],["Midnight Grey","#4A4D55"]]},
+  "Reflex":{f:"reflex",c:[["Pink","#E7A0B9"],["Fuchsia","#C9327F"],["Red","#B3131E"],["Lime Green","#A5C93A"],["Blue","#2E5DB0"],["Violet","#6B3A97"],["Rose Gold","#D8A48E"],["Gold","#CFA640"],["Champagne","#E3CFA6"],["Silver","#C8CCD2"],["Aurora Green","#3E9E7A"],["Galaxy Blue","#2D3F8F"]]}
+};
+const INKS = [["Wit","#FFFFFF"],["Zwart","#000000"],["Rood","#E30613"],["Donkerblauw","#003A70"],["Lichtblauw","#0098DB"],["Groen","#009640"],["Geel","#FFDD00"],["Oranje","#F39200"],["Roze","#E5007D"],["Paars","#662483"],["Goud","#C5A253"],["Zilver","#A7A9AC"],["Eigen kleur","custom"]];
+
+/* afwerking per ballonsoort: R=transmissie, G=ruwheid, B=metaal in de props-map */
+const FIN = {
+  pastel:  {rough:.3,  metal:0,   cc:1,   ccr:.07, sheen:.35, sheenR:.45, env:.95},
+  dusk:    {rough:.55, metal:0,   cc:.2,  ccr:.5,  sheen:.6,  env:.8},
+  matte:   {rough:.86, metal:0,   cc:0,   ccr:1,   sheen:.35, env:.6},
+  pearl:   {rough:.32, metal:.18, cc:.8,  ccr:.2,  sheen:.9,  irid:.55, env:1.1},
+  metallic:{rough:.24, metal:.48, cc:1,   ccr:.06, sheen:.25, sheenR:.4, env:1.35},
+  crystal: {rough:.06, metal:0,   cc:1,   ccr:.05, sheen:0,   trans:.96, env:1.1},
+  neon:    {rough:.38, metal:0,   cc:.5,  ccr:.3,  sheen:.2,  emis:.42, env:.8},
+  silk:    {rough:.42, metal:.22, cc:.6,  ccr:.35, sheen:1,   sheenR:.3, env:1},
+  reflex:  {rough:.15, metal:1,   cc:1,   ccr:.04, sheen:0,   env:1.5}
+};
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const S = {
+  type:'pastel', series:'Fashion',
+  color:C_PASTEL[0], ink:INKS[0], customHex:'#E30613',
+  side:'een', qty:100, excl:false,
+  mode:'logo',              // logo | text
+  front:{mask:null, name:'', invert:false, raw:null},
+  back:{mask:null, name:'', invert:false, raw:null},
+  textFront:'Jouw logo', textBack:'Achterkant'
+};
+
+const $ = id => document.getElementById(id);
+const eur = n => new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(n);
+const fmtQ = q => q.toLocaleString('nl-NL');
+
+function table(){
+  const key = S.type==='pastel'?'pastel':S.type==='metallic'?'metallic':(S.series==='Silk'||S.series==='Reflex')?'sempSR':'semp';
+  return P[key][S.side];
+}
+function tableFor(side){ const o=S.side; S.side=side; const t=table(); S.side=o; return t; }
+function finishKey(){
+  if(S.type==='pastel') return S.color[0]==='Clear'?'crystal':'pastel';
+  if(S.type==='metallic') return S.color[0]==='Pearl'?'pearl':'metallic';
+  return SEMP[S.series].f;
+}
+function colorList(){ return S.type==='pastel'?C_PASTEL:S.type==='metallic'?C_METALLIC:SEMP[S.series].c; }
+function inkHex(){ return S.ink[1]==='custom'?S.customHex:S.ink[1]; }
+function balloonName(){ return S.type==='sempertex' ? `Sempertex ${S.series} ${S.color[0]}` : `${S.type==='pastel'?'Pastel':'Metallic'} ${S.color[0]}`; }
+
+/* =========================================================
+   3D
+   ========================================================= */
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:false, powerPreference:'default'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+{ // achtergrond in de scène, zodat doorzichtige ballonnen iets hebben om te breken
+  const bc=Object.assign(document.createElement('canvas'),{width:512,height:512}), g=bc.getContext('2d');
+  const gr=g.createRadialGradient(256,150,10,256,190,420); gr.addColorStop(0,'#ffffff'); gr.addColorStop(.55,'#F3F3EF'); gr.addColorStop(1,'#E6E6DF');
+  g.fillStyle=gr; g.fillRect(0,0,512,512);
+  const bt=new THREE.CanvasTexture(bc); bt.colorSpace=THREE.SRGBColorSpace; scene.background=bt; window.__studioBg=bt;
+}
+const pmrem = new THREE.PMREMGenerator(renderer);
+/* studiolicht zoals bij een productfoto: grote softbox linksboven, twee lichtstroken opzij, donkere wanden voor contrast */
+const envStudio = (()=>{
+  const sc=new THREE.Scene(), box=new THREE.Mesh(new THREE.BoxGeometry(24,16,24), new THREE.MeshBasicMaterial({color:new THREE.Color(.24,.235,.225), side:THREE.BackSide}));
+  sc.add(box);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(24,24), new THREE.MeshBasicMaterial({color:new THREE.Color(.42,.41,.39)}));
+  floor.rotation.x=-Math.PI/2; floor.position.y=-7.9; sc.add(floor);
+  const light=(w,h,k,pos)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({color:new THREE.Color(k,k,k*.97), side:THREE.DoubleSide})); m.position.set(...pos); m.lookAt(0,0,0); sc.add(m); };
+  light(5,3.6,9,[-4.5,5,6]);       // hoofdlicht
+  light(1.1,7,5,[-7.5,.5,1.5]);   // strook links
+  light(1.1,7,4,[7.5,.5,1]);      // strook rechts
+  light(6,6,2.2,[0,7.8,0]);       // daklicht
+  light(4,1.6,1.2,[2,-3,7]);      // zacht invullicht van onder
+  light(16,8,1.15,[0,1.5,11.8]);  // groot diffuus vlak achter de camera: metallic krijgt een lichte voorkant
+  return pmrem.fromScene(sc,.03).texture;
+})();
+scene.environment = envStudio;
+/* buitenlicht: lucht, gras en één zon, zodat de glans er buiten uitziet */
+{
+  const W=512,H=256, d=new Float32Array(W*H*4);
+  const sun=new THREE.Vector3(.55,.72,.42).normalize(), v3=new THREE.Vector3();
+  const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+  for(let y=0;y<H;y++){
+    const el=((y+.5)/H-.5)*Math.PI;
+    for(let x=0;x<W;x++){
+      const ph=((x+.5)/W-.5)*2*Math.PI;
+      v3.set(Math.cos(ph)*Math.cos(el), Math.sin(el), Math.sin(ph)*Math.cos(el));
+      const e=el/(Math.PI/2);                                   // -1 onder .. 1 boven
+      const sky=mix([1.55,1.55,1.5],[.62,.8,1.25],Math.pow(Math.max(e,0),.65));
+      const gr =mix([.42,.39,.32],[.12,.11,.09],Math.pow(Math.max(-e,0),.5));
+      const tt=Math.min(1,Math.max(0,(e+.06)/.2)), sm=tt*tt*(3-2*tt);
+      let c = mix(gr,sky,sm);
+      // bomenrij rond de horizon: geeft de reflectie onregelmatige donkere vlekken, zoals buiten
+      const trees = .5+.5*Math.sin(ph*3.1+1.3)*Math.sin(ph*7.3+.4), top=.08+.14*trees;
+      const tm=Math.min(1,Math.max(0,(top-e)/.07))*Math.min(1,Math.max(0,(e+.05)/.06)), f=.32+.25*(1-trees);
+      c=c.map(x=>x*(1-tm*(1-f)));
+      const k=v3.dot(sun), g=26*Math.exp(-(1-k)*420)+2.2*Math.exp(-(1-k)*7);
+      const i=(y*W+x)*4; d[i]=c[0]+g; d[i+1]=c[1]+g*.95; d[i+2]=c[2]+g*.85; d[i+3]=1;
+    }
+  }
+  const sky=new THREE.DataTexture(d,W,H,THREE.RGBAFormat,THREE.FloatType);
+  sky.mapping=THREE.EquirectangularReflectionMapping; sky.magFilter=sky.minFilter=THREE.LinearFilter; sky.needsUpdate=true;
+  window.__envSky = pmrem.fromEquirectangular(sky).texture;
+}
+/* buiten: scherpe foto van een weiland (Poly Haven, CC0), vooraf onscherp gemaakt als diepte.
+   Het licht blijft studiolicht, zodat goud goud blijft en niet groen kleurt van het gras. */
+let bgTex=null, sceneMode='studio';
+new THREE.TextureLoader().load('bg/weide.jpg', tex=>{
+  tex.colorSpace = THREE.SRGBColorSpace; bgTex = tex; fitBg(); if(sceneMode==='buiten') scene.background = tex;
+}, undefined, ()=>{});
+function fitBg(){
+  if(!bgTex) return;
+  const r = stage.getBoundingClientRect(), a = r.width/r.height;   // foto is vierkant
+  if(a>=1){ bgTex.repeat.set(1,1/a); bgTex.offset.set(0,(1-1/a)*.45); }
+  else    { bgTex.repeat.set(a,1);   bgTex.offset.set((1-a)*.4,0); }
+}
+
+
+const camera = new THREE.PerspectiveCamera(27, 1, 0.1, 100);
+camera.position.set(0, 0.1, 7.8);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, -0.42, 0);
+controls.enablePan = false;
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.minDistance = 4.6; controls.maxDistance = 9.5;
+controls.minPolarAngle = Math.PI/2 - .32; controls.maxPolarAngle = Math.PI/2 + .22;
+controls.autoRotate = false; controls.autoRotateSpeed = .55;
+
+const key = new THREE.DirectionalLight(0xfff3e2, 1.2); key.position.set(5.5, 7.2, 4.2); scene.add(key);
+const rim = new THREE.DirectionalLight(0xe6f0ff, .5); rim.position.set(-4, 2, -3); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xdedbd2, .25));
+
+/* --- profiel van een 33 cm latex ballon, op gelijke booglengte gesampled --- */
+function balloonProfile(){
+  const raw=[], N=600, t0=.11;
+  for(let i=0;i<=N;i++){
+    const th = t0 + (Math.PI - t0)*i/N;                 // 0 = onderkant, π = top
+    const s  = (1 - Math.cos(th))/2;                    // 0..1 van onder naar boven
+    const taper = .62 + .38*Math.pow(s,.55);            // smaller richting de knoop
+    const r = Math.pow(Math.sin(th), .92) * taper * 1.0;
+    const y = -Math.cos(th) * 1.13 + .06*Math.sin(th);
+    raw.push(new THREE.Vector2(r, y));
+  }
+  raw[raw.length-1].x = 0;
+  const L=[0]; for(let i=1;i<raw.length;i++) L.push(L[i-1]+raw[i].distanceTo(raw[i-1]));
+  const total=L[L.length-1], M=220, pts=[]; let k=0;
+  for(let j=0;j<=M;j++){
+    const d = total*j/M; while(k<L.length-2 && L[k+1]<d) k++;
+    const f = (d-L[k])/Math.max(1e-6,(L[k+1]-L[k]));
+    pts.push(new THREE.Vector2().lerpVectors(raw[k], raw[k+1], f));
+  }
+  return {pts, total};
+}
+const {pts:PROFILE, total:ARC} = balloonProfile();
+let jMax=0; PROFILE.forEach((p,j)=>{ if(p.x>PROFILE[jMax].x) jMax=j; });
+const R_C = PROFILE[jMax].x;
+const V_C = jMax/(PROFILE.length-1) - .05;                  // printmidden net onder de breedste lijn
+
+const TEX_W=4096, TEX_H=2048, PROP_W=1024, PROP_H=512;
+const KX = TEX_W/(2*Math.PI*R_C), KY = TEX_H/ARC;          // px per wereld-eenheid
+const MAX_W = R_C*1.30, MAX_H = 1.0;                       // max printvlak (booglengte)
+
+const colCan = Object.assign(document.createElement('canvas'),{width:TEX_W,height:TEX_H});
+const propCan = Object.assign(document.createElement('canvas'),{width:PROP_W,height:PROP_H});
+const colTex = new THREE.CanvasTexture(colCan); colTex.colorSpace = THREE.SRGBColorSpace; colTex.anisotropy = 8;
+const propTex = new THREE.CanvasTexture(propCan); propTex.colorSpace = THREE.NoColorSpace;
+
+const mat = new THREE.MeshPhysicalMaterial({map:colTex, roughnessMap:propTex, metalnessMap:propTex, transmissionMap:propTex, roughness:1, metalness:1, thickness:.35, ior:1.35});
+const geo = new THREE.LatheGeometry(PROFILE, 160, -Math.PI, Math.PI*2);
+const balloon = new THREE.Mesh(geo, mat);
+
+/* knoop + hals */
+const knotPts = [[.052,PROFILE[0].y+.01],[.04,PROFILE[0].y-.04],[.034,PROFILE[0].y-.08],[.062,PROFILE[0].y-.11],[.07,PROFILE[0].y-.14],[.055,PROFILE[0].y-.17],[.02,PROFILE[0].y-.185],[0,PROFILE[0].y-.188]].map(a=>new THREE.Vector2(a[0],a[1]));
+const knotMat = new THREE.MeshPhysicalMaterial({roughness:.4, clearcoat:.4});
+const knot = new THREE.Mesh(new THREE.LatheGeometry(knotPts, 48), knotMat);
+
+/* lint */
+const yK = PROFILE[0].y-.185;
+const curve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0,yK,0), new THREE.Vector3(.04,yK-.35,.02), new THREE.Vector3(-.05,yK-.8,-.03),
+  new THREE.Vector3(.05,yK-1.3,.02), new THREE.Vector3(-.03,yK-1.85,0), new THREE.Vector3(.02,yK-2.6,0)
+]);
+const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 160, .0065, 8), new THREE.MeshStandardMaterial({color:0xe9e7e0, roughness:.55, metalness:0}));
+
+const group = new THREE.Group();
+group.add(balloon, knot, ribbon);
+scene.add(group);
+
+/* tros: bij grotere aantallen komen er ballonnen bij, met de touwtjes in één knoop */
+const GATHER = new THREE.Vector3(.03, yK-1.45, 0);
+const SPOTS = [ // doorgerekend: bij elk aantal raakt geen ballon of touw een ander (marge 6 cm)
+  [-1.885,.251,-.855],[1.885,.251,-.855],[-.965,1.549,-2.045],[.965,1.549,-2.045],
+  [0,3.84,-2.1],[-3.36,1.2,-2.25],[3.36,1.2,-2.25],[-2.4,3,-3.15],[2.4,3,-3.15],[-2.4,-.6,-3.15],[2.4,-.6,-3.15],
+  [-.96,-.12,-4.5],[.96,-.12,-4.5],[-.96,2.52,-4.5],[.96,2.52,-4.5],[-1.56,2.64,-.6],[1.56,2.64,-.6],[0,1.44,-5.7]];
+const UP = new THREE.Vector3(0,1,0);
+const bunch = SPOTS.map(([x,y,z],i)=>{
+  const P=new THREE.Vector3(x,y,z), g=new THREE.Group(); g.position.copy(P);
+  const axis = UP.clone().multiplyScalar(.38).add(P.clone().sub(GATHER).normalize().multiplyScalar(.62)).normalize();
+  g.quaternion.setFromUnitVectors(UP, axis);
+  const m=new THREE.Mesh(geo,mat); m.userData.base = x<-.05 ? .3 : x>.05 ? -.3 : 0;
+  g.add(m, new THREE.Mesh(knot.geometry,knotMat));
+  const kp=P.clone().addScaledVector(axis,yK);
+  const mid=kp.clone().lerp(GATHER,.5); mid.y-=.06;
+  const str=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([kp,mid,GATHER]),60,.006,8), ribbon.material);
+  g.scale.setScalar(.001); g.visible=false; str.visible=false;
+  return {g,str,s:0,on:false};
+});
+const tie = new THREE.Mesh(new THREE.SphereGeometry(.025,12,8), ribbon.material); tie.position.copy(GATHER); tie.visible=false;
+bunch.forEach(b=>group.add(b.g,b.str)); group.add(tie);
+const BUNCH_DIST={0:7.8,2:11.2,4:14,18:20.5};
+S.bunchOn=false;   // de tros komt pas als iemand zelf een aantal kiest
+let dolly=null;
+function extrasFor(q){ if(!S.bunchOn) return 0; return q<50?0 : q<250?2 : q<1000?4 : 18; }
+let lastN=-1;
+function setBunch(){
+  const n=extrasFor(S.qty);
+  if(n===lastN) return; lastN=n;
+  bunch.forEach((b,i)=>b.on = i<n);
+  tie.visible = n>0;
+  const to=BUNCH_DIST[n], from=camera.position.distanceTo(controls.target);
+  const ty = n>=18 ? .85 : n>=4 ? .05 : n>0 ? -.15 : -.42;
+  controls.minDistance = Math.min(4.6, to*.6); controls.maxDistance = to*1.25;
+  if(Math.abs(to-from)>.05 || Math.abs(ty-controls.target.y)>.01) dolly={t0:performance.now(),dur:900,from,to,fy:controls.target.y,ty};
+}
+function stepBunch(dt){
+  for(const b of bunch){
+    const goal=b.on?1:0; if(b.s===goal) continue;
+    b.s = goal>b.s ? Math.min(1,b.s+dt*2.6) : Math.max(0,b.s-dt*3.5);
+    const e = b.s<1 ? 1-Math.pow(1-b.s,3)*(1-2.2*b.s*(1-b.s)) : 1;   // klein veertje
+    b.g.scale.setScalar(Math.max(.001,e)); b.g.visible=b.s>0; b.str.visible=b.s>.6;
+  }
+}
+function stepDolly(now){
+  if(!dolly) return;
+  const k=Math.min(1,(now-dolly.t0)/dolly.dur), e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+  const dy=(dolly.fy+(dolly.ty-dolly.fy)*e)-controls.target.y;
+  controls.target.y+=dy; camera.position.y+=dy;
+  const dir=camera.position.clone().sub(controls.target).normalize();
+  camera.position.copy(controls.target).addScaledVector(dir, dolly.from+(dolly.to-dolly.from)*e);
+  if(k>=1) dolly=null;
+}
+
+/* zachte schaduw onder de ballon */
+const shCan = Object.assign(document.createElement('canvas'),{width:256,height:256});
+{ const g=shCan.getContext('2d'); const gr=g.createRadialGradient(128,128,0,128,128,128); gr.addColorStop(0,'rgba(0,0,0,.22)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,256,256); }
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shCan), transparent:true, depthWrite:false}));
+shadow.rotation.x = -Math.PI/2; shadow.position.y = -2.15; scene.add(shadow);
+
+function setScene(m){
+  sceneMode=m;
+  const out = m==='buiten';
+  scene.background = out ? (bgTex||window.__studioBg) : window.__studioBg;
+  scene.environment = out ? window.__envSky : envStudio;
+  shadow.visible = !out;
+  $('bScene').setAttribute('aria-pressed', out);
+  $('bScene').querySelector('.lbl').textContent = out ? 'Studio' : 'Buiten';
+}
+
+/* =========================================================
+   OPDRUK: logo -> 1-kleur masker
+   ========================================================= */
+function makeMaskFromImage(img, invert){
+  const max=1100, sc=Math.min(1, max/Math.max(img.width,img.height));
+  const w=Math.max(1,Math.round(img.width*sc)), h=Math.max(1,Math.round(img.height*sc));
+  const c=Object.assign(document.createElement('canvas'),{width:w,height:h}), g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(img,0,0,w,h);
+  const id=g.getImageData(0,0,w,h), d=id.data, n=w*h;
+  let transp=0; for(let i=3;i<d.length;i+=4) if(d[i]<200) transp++;
+  const hasAlpha = transp > n*.02;
+  const lum = i => (.299*d[i]+.587*d[i+1]+.114*d[i+2])/255;
+  let ink=new Float32Array(n);
+  if(hasAlpha){
+    let sum=0,cnt=0; for(let p=0;p<n;p++){ if(d[p*4+3]>200){ sum+=lum(p*4); cnt++; } }
+    const allLight = cnt && sum/cnt > .86;           // wit logo voor donkere achtergrond
+    for(let p=0;p<n;p++){ const a=d[p*4+3]/255; const L=lum(p*4); ink[p] = allLight ? a : a*(L<.9?1:Math.max(0,(1-L)*10)); }
+  } else {
+    let sum=0,cnt=0; const edge=(x,y)=>{ const i=(y*w+x)*4; sum+=lum(i); cnt++; };
+    for(let x=0;x<w;x++){ edge(x,0); edge(x,h-1); } for(let y=0;y<h;y++){ edge(0,y); edge(w-1,y); }
+    const bg=sum/cnt;
+    for(let p=0;p<n;p++){ const dist=Math.abs(lum(p*4)-bg); ink[p]=Math.min(1,Math.max(0,(dist-.1)/.22)); }
+  }
+  if(invert) for(let p=0;p<n;p++) ink[p]=1-ink[p];
+  // bijsnijden
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(ink[y*w+x]>.15){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(x1<0) return null;
+  for(let p=0;p<n;p++){ d[p*4]=d[p*4+1]=d[p*4+2]=255; d[p*4+3]=Math.round(ink[p]*255); }
+  g.putImageData(id,0,0);
+  const cw=x1-x0+1, ch=y1-y0+1, out=Object.assign(document.createElement('canvas'),{width:cw,height:ch});
+  out.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,cw,ch);
+  return out;
+}
+function makeMaskFromText(txt){
+  const lines = wrap(txt.trim()||' ', 14).slice(0,3);
+  const fs=220, lh=fs*1.02;
+  const g0=document.createElement('canvas').getContext('2d'); g0.font=`800 ${fs}px "Lexend Deca"`;
+  const w=Math.ceil(Math.max(...lines.map(l=>g0.measureText(l).width)))+20, h=Math.ceil(lh*lines.length)+30;
+  const c=Object.assign(document.createElement('canvas'),{width:Math.max(w,10),height:h}), g=c.getContext('2d');
+  g.font=`800 ${fs}px "Lexend Deca"`; g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle';
+  lines.forEach((l,i)=>g.fillText(l, c.width/2, 15 + lh*(i+.5)));
+  return c;
+}
+function wrap(t, max){
+  const words=t.split(/\s+/), out=[]; let cur='';
+  for(const wd of words){ if((cur+' '+wd).trim().length>max && cur){ out.push(cur); cur=wd; } else cur=(cur+' '+wd).trim(); }
+  if(cur) out.push(cur); return out.length?out:[' '];
+}
+const tintCache = new Map();
+function tinted(mask, color){
+  const k = mask; let m = tintCache.get(k); if(!m){ m=new Map(); tintCache.set(k,m); }
+  if(m.has(color)) return m.get(color);
+  const c=Object.assign(document.createElement('canvas'),{width:mask.width,height:mask.height}), g=c.getContext('2d');
+  g.drawImage(mask,0,0); g.globalCompositeOperation='source-in'; g.fillStyle=color; g.fillRect(0,0,c.width,c.height);
+  m.set(color,c); return c;
+}
+
+/* =========================================================
+   TEXTUUR TEKENEN
+   ========================================================= */
+let assortiIdx = 0;
+function currentBalloonHex(){
+  if(S.color[1]!=='multi') return S.color[1];
+  const pool = colorList().filter(c=>c[1]!=='multi' && c[0]!=='Clear');
+  return pool[assortiIdx % pool.length][1];
+}
+function frontMask(){ return S.mode==='text' ? textMask.front : (S.front.mask || textMask.front); }
+function backMask(){
+  if(S.side==='een') return null;
+  if(S.side==='twee') return frontMask();
+  return S.mode==='text' ? textMask.back : (S.back.mask || textMask.back);
+}
+const textMask = {front:null, back:null};
+function rebuildText(){ textMask.front = makeMaskFromText(S.textFront); textMask.back = makeMaskFromText(S.textBack); }
+
+function placeRect(mask, uCenter, sx, sy){
+  const a = mask.width/mask.height;
+  let w = Math.min(MAX_W, MAX_H*a), h = w/a;
+  const pw = w*KX*sx, ph = h*KY*sy;
+  return {x:uCenter*TEX_W*sx - pw/2, y:(1-V_C)*TEX_H*sy - ph/2, w:pw, h:ph};
+}
+function drawFace(g, mask, color, sx, sy, uCenters){
+  const t = tinted(mask, color);
+  for(const u of uCenters){ const r=placeRect(mask,u,sx,sy); g.drawImage(t, r.x, r.y, r.w, r.h); }
+}
+function paint(){ if(window.__perf) window.__perf.lastAct=performance.now();
+  const hex = currentBalloonHex(), ink = inkHex();
+  const f = FIN[finishKey()];
+  const metalInk = S.ink[0]==='Goud' || S.ink[0]==='Zilver';
+  // kleur
+  const g = colCan.getContext('2d');
+  g.globalCompositeOperation='source-over'; g.fillStyle=hex; g.fillRect(0,0,TEX_W,TEX_H);
+  const fm = frontMask(), bm = backMask();
+  if(fm) drawFace(g, fm, ink, 1, 1, [.5]);
+  if(bm) drawFace(g, bm, ink, 1, 1, [0, 1]);
+  // props: R transmissie, G ruwheid, B metaal
+  const p = propCan.getContext('2d'), sx=PROP_W/TEX_W, sy=PROP_H/TEX_H;
+  const c255 = v=>Math.round(Math.max(0,Math.min(1,v))*255);
+  p.fillStyle=`rgb(${c255(f.trans||0)},${c255(f.rough)},${c255(f.metal)})`; p.fillRect(0,0,PROP_W,PROP_H);
+  const inkProps = `rgb(0,${c255(metalInk?.34:.62)},${c255(metalInk?.65:0)})`;
+  if(fm) drawFace(p, fm, inkProps, sx, sy, [.5]);
+  if(bm) drawFace(p, bm, inkProps, sx, sy, [0, 1]);
+  colTex.needsUpdate = true; propTex.needsUpdate = true;
+
+  // materiaal
+  mat.transmission = f.trans ? 1 : 0;
+  mat.clearcoat = f.cc; mat.clearcoatRoughness = f.ccr;
+  mat.sheen = f.sheen||0; mat.sheenRoughness = f.sheenR||.5; mat.sheenColor.set(hex).lerp(new THREE.Color(0xffffff),.35);
+  mat.iridescence = f.irid||0; mat.iridescenceIOR = 1.4;
+  mat.envMapIntensity = f.env||1;
+  if(f.emis){ mat.emissive.set(hex); mat.emissiveIntensity=f.emis; } else { mat.emissive.set(0x000000); mat.emissiveIntensity=0; }
+  mat.needsUpdate = true;
+  knotMat.color.set(hex); knotMat.roughness = Math.min(.9,f.rough+.08); knotMat.metalness = f.metal; knotMat.clearcoat=f.cc;
+  knotMat.transmission = f.trans?.9:0; knotMat.thickness=.2;
+  knotMat.needsUpdate = true;
+}
+
+/* =========================================================
+   CAMERA: voor/achter, draaien
+   ========================================================= */
+let tween=null, resumeT=null;
+function setSpin(on){ S.spin=on; controls.autoRotate=on; $('bSpin').setAttribute('aria-pressed',on); }
+function turnTo(theta){
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  let from = sph.theta, d = theta - from;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  const wasSpin = controls.autoRotate; controls.autoRotate=false;
+  tween = {t0:performance.now(), dur:750, from, d, sph, wasSpin};
+}
+function stepTween(now){
+  if(!tween) return;
+  const k = Math.min(1,(now-tween.t0)/tween.dur), e = k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+  const s = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  s.theta = tween.from + tween.d*e;
+  camera.position.copy(new THREE.Vector3().setFromSpherical(s).add(controls.target));
+  if(k>=1){ tween=null; }
+}
+$('bFront').onclick = ()=>{ setSpin(false); turnTo(0); };
+$('bBack').onclick  = ()=>{ setSpin(false); turnTo(Math.PI); };
+$('bSpin').onclick  = ()=>setSpin(!S.spin);
+controls.addEventListener('start', ()=>{ tween=null; clearTimeout(resumeT); controls.autoRotate=false; });
+controls.addEventListener('end', ()=>{ clearTimeout(resumeT); if(S.spin) resumeT=setTimeout(()=>{ if(S.spin) controls.autoRotate=true; }, 4000); });
+S.spin = false;
+
+$('bScene').onclick = ()=>setScene(sceneMode==='buiten'?'studio':'buiten');
+$('bShot').onclick = ()=>{
+  renderer.render(scene,camera);
+  const a=document.createElement('a'); a.download='mijn-ballon.png'; a.href=renderer.domElement.toDataURL('image/png'); a.click();
+};
+
+/* =========================================================
+   RENDERLUS
+   ========================================================= */
+function resize(){
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width/r.height;
+  const narrow = r.width/r.height < .8;
+  camera.fov = r.height < 480 ? 36 : (narrow ? 33 : 27);
+  camera.updateProjectionMatrix();
+  fitBg();
+}
+new ResizeObserver(resize).observe(stage);
+let lastSide = '';
+const clock = new THREE.Clock();
+let assortiT = 0;
+const PERF = { visible:true, lastAct:performance.now(), lastDraw:0, frames:0, sum:0, dpr:Math.min(devicePixelRatio,2), still:matchMedia('(prefers-reduced-motion: reduce)').matches };
+window.__perf = PERF;
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', e=>{ PERF.still=e.matches; PERF.lastAct=performance.now(); });
+const wake = ()=>{ PERF.lastAct = performance.now(); };
+['pointerdown','pointerup','wheel','keydown','input','click','touchstart','touchend'].forEach(ev=>document.addEventListener(ev, wake, {passive:true, capture:true}));
+let dragging=false;
+controls.addEventListener('start', ()=>{ dragging=true; wake(); });
+controls.addEventListener('end', ()=>{ dragging=false; wake(); });
+renderer.domElement.addEventListener('pointermove', ()=>{ if(dragging) wake(); }, {passive:true});
+new IntersectionObserver(es=>{ PERF.visible = es[0].isIntersecting; if(PERF.visible) wake(); }, {threshold:0}).observe(stage);
+let stillT = 0;
+renderer.setAnimationLoop(now=>{
+  if(!PERF.visible){ clock.getDelta(); return; }                               // ballon uit beeld: niets tekenen
+  const idle = now - PERF.lastAct;
+  const busy = idle < 2500 || dragging || controls.autoRotate || tween || S.color[1]==='multi';
+  if(PERF.still && !busy){ clock.getDelta(); return; }                          // beweging beperken: alleen tekenen na een wijziging
+  if(!busy && now - PERF.lastDraw < 31){ return; }                              // in rust: 30 fps
+  const gap = PERF.lastDraw ? now - PERF.lastDraw : 16; PERF.lastDraw = now;
+  if(busy && gap < 200 && now > 2500){ (PERF.gaps ||= []).push(gap);           // trage GPU of energiebesparing: resolutie omlaag (mediaan, opstartpiek telt niet)
+    if(PERF.gaps.length===90){ const m=PERF.gaps.sort((x,y)=>x-y)[45]; PERF.gaps=[]; PERF.median=m;
+      if(m > 26 && PERF.dpr > 1){ PERF.dpr = Math.max(1, PERF.dpr-.5); renderer.setPixelRatio(PERF.dpr); resize(); } } }
+  const dt = Math.min(.05, clock.getDelta());
+  if(!PERF.still) stillT = clock.elapsedTime;
+  const t = stillT;
+  group.position.y = Math.sin(t*.9)*.06;
+  group.rotation.z = Math.sin(t*.6)*.025;
+  group.rotation.x = Math.sin(t*.45)*.02;
+  balloon.rotation.y = Math.sin(t*.42)*.26;
+  bunch.forEach((b,i)=>{ const m=b.g.children[0]; m.rotation.y = m.userData.base + Math.sin(t*.37+i*1.7)*.16; });
+  shadow.material.opacity = .9 - (group.position.y+.06)*2.5;
+  stepTween(now); stepDolly(now); stepBunch(dt);
+  controls.update();
+  // welke kant kijkt naar ons?
+  const off = camera.position.clone().sub(controls.target);
+  const az = Math.atan2(off.x, off.z);
+  const side = Math.abs(az) > Math.PI/2 ? 'back' : 'front';
+  if(side!==lastSide){
+    lastSide=side;
+    const chip=$('sideChip');
+    chip.textContent = side==='back' ? (S.side==='een'?'Achterkant (onbedrukt)':'Achterkant') : 'Voorkant';
+    chip.classList.toggle('back', side==='back');
+  }
+  if(S.color[1]==='multi' && t-assortiT>1.4){ assortiT=t; assortiIdx++; paint(); }
+  renderer.render(scene,camera);
+});
+
+/* =========================================================
+   UI
+   ========================================================= */
+function btn(el, attrs, html){ const b=document.createElement(el); Object.assign(b,attrs); if(html!=null) b.innerHTML=html; return b; }
+
+function renderTypes(){
+  const box=$('types'); box.innerHTML='';
+  const types=[
+    ['pastel','Pastel',`${C_PASTEL.length-1} kleuren + assorti`, ['#D7262E','#79C3E8','#F6E15A','#A9CF5A']],
+    ['metallic','Metallic',`${C_METALLIC.length-1} kleuren + assorti`, ['#C9A43C','#B9BCC2','#C8277A','#1E4FA8']],
+    ['sempertex','Sempertex',`${Object.keys(SEMP).length} reeksen`, ['#F6B3C8','#C49B38','#EEF3F6','#52F25A']]
+  ];
+  for(const [k,label,sub,dots] of types){
+    const b=btn('button',{className:'card'},`<div class="dotrow">${dots.map(c=>`<i style="background:${c}"></i>`).join('')}</div><b>${label}</b><span>${sub}</span>`);
+    b.setAttribute('aria-pressed', S.type===k);
+    b.onclick=()=>{ if(S.type!==k){ S.type=k; S.color=colorList()[0]; keepQty(); renderAll(); paint(); } if(k!=='sempertex') complete(1); else renderSteps(); };
+    box.append(b);
+  }
+  const sr=$('series'); sr.hidden = S.type!=='sempertex'; sr.innerHTML='';
+  if(S.type==='sempertex') for(const s of Object.keys(SEMP)){
+    const b=btn('button',{className:'chip'},s); b.setAttribute('aria-pressed',S.series===s);
+    b.onclick=()=>{ S.series=s; S.color=SEMP[s].c[0]; keepQty(); renderAll(); paint(); complete(1); };
+    sr.append(b);
+  }
+}
+function renderColors(){
+  const box=$('colors'); box.innerHTML='';
+  const shiny = ['metallic','pearl','reflex','silk'].includes(finishKey()) || S.type==='metallic';
+  for(const c of colorList()){
+    const b=btn('button',{className:'sw'+(shiny?' shine':'')+(c[0]==='Clear'?' clear':'')+(c[1]==='multi'?' multi':''), title:c[0]});
+    if(c[1]!=='multi' && c[0]!=='Clear') b.style.backgroundColor=c[1];
+    b.setAttribute('aria-label',c[0]); b.setAttribute('aria-pressed',S.color===c);
+    b.onclick=()=>{ S.color=c; renderColors(); renderTypes(); checkContrast(); updateTexts(); paint(); complete(2); };
+    box.append(b);
+  }
+  $('colorName').textContent = `Gekozen: ${S.color[0]}`;
+}
+function renderInks(){
+  const box=$('inks'); box.innerHTML='';
+  for(const c of INKS){
+    const b=btn('button',{className:'sw'+(c[1]==='custom'?' custom':'')+((c[0]==='Goud'||c[0]==='Zilver')?' shine':''), title:c[0]});
+    if(c[1]!=='custom') b.style.backgroundColor=c[1];
+    b.setAttribute('aria-label',c[0]); b.setAttribute('aria-pressed',S.ink===c);
+    b.onclick=()=>{ S.ink=c; renderInks(); const bad=checkContrast(); updateTexts(); paint(); if(c[1]!=='custom' && !bad) complete(4); else renderSteps(); };
+    box.append(b);
+  }
+  $('act4').hidden = !(S.ink[1]==='custom' || lowContrast());
+  $('next4').textContent = S.ink[1]==='custom' ? 'Volgende' : 'Toch deze kleur';
+  $('customRow').classList.toggle('on', S.ink[1]==='custom');
+}
+$('customColor').oninput = e=>{ S.customHex=e.target.value; checkContrast(); paint(); };
+$('customCode').oninput = ()=>{ updateTexts(); };
+$('next4').onclick = ()=>{ complete(4); goStep(5); };
+
+function renderSides(){ updateNext3();
+  const box=$('sides'); box.innerHTML='';
+  const base = tableFor('een'), q=S.qty;
+  const opts=[['een','Eenzijdig','Opdruk op één kant'],['twee','Tweezijdig','Zelfde opdruk voor en achter'],['anders','2-zijdig anders','Andere opdruk op de achterkant']];
+  for(const [k,label,sub] of opts){
+    const t=tableFor(k), row=nearestRow(t,q), b0=nearestRow(base,q);
+    const delta = row[1]-b0[1];
+    const b=btn('button',{className:'card'},`<b>${label}</b><span>${sub}</span><span class="delta">${k==='een'?'Basisprijs':'+ '+eur(vat(delta))}</span>`);
+    b.setAttribute('aria-pressed',S.side===k);
+    b.onclick=()=>{
+      const prev=S.side; S.side=k; keepQty(); renderAll(); paint();
+      if(k!=='een' && prev==='een'){ setSpin(false); turnTo(Math.PI); setTimeout(()=>turnTo(0),2200); }
+      complete(5);
+      if(k==='anders' && S.mode==='logo' && !S.back.name && !S.logoLater){ S.done.delete(3); S.open=3; renderSteps(); toast('Upload nu ook de opdruk voor de achterkant.'); }
+    };
+    box.append(b);
+  }
+}
+function nearestRow(t,q){ let r=t[0]; for(const x of t) if(x[0]<=q) r=x; return r; }
+function keepQty(){ const t=table(); const r=nearestRow(t,S.qty); S.qty=r[0]; }
+const vat = v => S.excl ? v/1.21 : v;
+
+function renderSlots(){
+  const box=$('slots'); box.innerHTML='';
+  const faces = S.side==='anders' ? [['front','Voorkant'],['back','Achterkant']] : [['front', S.side==='twee'?'Voor- en achterkant':'Voorkant']];
+  for(const [face,label] of faces){
+    const wrapEl=document.createElement('div');
+    const l=btn('div',{className:'slot-l'},label); wrapEl.append(l);
+    if(S.mode==='text'){
+      const ta=btn('textarea',{className:'txt',rows:2,maxLength:42,value: face==='front'?S.textFront:S.textBack});
+      ta.oninput=()=>{ if(face==='front') S.textFront=ta.value; else S.textBack=ta.value; rebuildText(); paint(); updateNext3(); };
+      wrapEl.append(ta);
+    } else {
+      const st=S[face];
+      const d=btn('label',{className:'drop'});
+      const thumb=btn('div',{className:'thumb'});
+      if(st.mask){ const tc=tinted(st.mask, '#1D1D1B'); const c=document.createElement('canvas'); const sc=Math.min(56/tc.width,56/tc.height); c.width=Math.max(1,tc.width*sc); c.height=Math.max(1,tc.height*sc); c.getContext('2d').drawImage(tc,0,0,c.width,c.height); thumb.append(c); }
+      else thumb.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#84A651" stroke-width="2"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 20h16"/></svg>';
+      const txt=btn('div',{},st.mask?`<div class="t1">${esc(st.name)}</div><div class="t2">Zo komt hij in 1 kleur op de ballon</div>`:(st.name?`<div class="t1">${esc(st.name)}</div><div class="t2">Dit bestand tonen we in de digitale drukproef</div>`:`<div class="t1">Sleep je logo hierheen</div><div class="t2">of klik om te bladeren</div>`));
+      const inp=btn('input',{type:'file',accept:'.jpg,.jpeg,.png,.svg,.webp,.psd,.zip,.pdf'});
+      inp.onchange=()=>inp.files[0]&&loadFile(face,inp.files[0]);
+      d.append(thumb,txt,inp);
+      if(st.mask){
+        const inv=btn('span',{className:'inv'},`<input type="checkbox" ${st.invert?'checked':''}> omkeren`);
+        inv.onclick=e=>{ e.preventDefault(); e.stopPropagation(); st.invert=!st.invert; if(st.raw){ st.mask=makeMaskFromImage(st.raw,st.invert); } renderSlots(); paint(); };
+        d.append(inv);
+      }
+      ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault(); d.classList.add('over');}));
+      ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault(); d.classList.remove('over');}));
+      d.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) loadFile(face,f); });
+      wrapEl.append(d);
+    }
+    box.append(wrapEl);
+  }
+  updateNext3();
+}
+function printReady(){
+  if(S.mode==='text') return S.textFront.trim().length>0 && (S.side!=='anders' || S.textBack.trim().length>0);
+  return !!S.front.name && (S.side!=='anders' || !!S.back.name);
+}
+function updateNext3(){ const ok=printReady(); $('next3').disabled=!ok; const backMissing = S.side==='anders' && (S.mode==='text' ? S.textFront.trim() && !S.textBack.trim() : S.front.name && !S.back.name); $('next3').textContent = ok ? 'Volgende' : (backMissing ? 'Voeg ook de achterkant toe' : (S.mode==='text' ? 'Typ eerst je tekst' : 'Upload eerst je logo')); }
+function goStep(n){ const st=document.querySelector(`.step[data-step="${n}"]`); if(!st) return; const top=innerWidth<=900 ? stage.getBoundingClientRect().bottom+8 : 16; setTimeout(()=>window.scrollBy({top:st.getBoundingClientRect().top-top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),60); }
+$('next3').onclick = ()=>{ S.logoLater=false; complete(3); goStep(4); };
+$('later3').onclick = ()=>{ S.logoLater=true; complete(3); goStep(4); };
+const esc = s => s.replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function loadFile(face, file){
+  const st=S[face]; st.name=file.name; st.invert=false;
+  if(!/^image\//.test(file.type)){ st.mask=null; st.raw=null; renderSlots(); paint(); toast('Dit bestand kunnen we hier niet tonen. Je ziet het terug in de digitale drukproef die je van ons krijgt.'); return; }
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{ st.raw=img; st.mask=makeMaskFromImage(img,false); if(!st.mask) toast('We vonden geen opdruk in dit bestand. Probeer “omkeren” of een andere versie van je logo.'); renderSlots(); paint(); setSpin(false); turnTo(face==='back'?Math.PI:0); };
+  img.onerror=()=>{ st.mask=null; renderSlots(); toast('Dit bestand konden we niet openen.'); };
+  img.src=url;
+}
+$('tLogo').onclick=()=>{ S.mode='logo'; $('tLogo').setAttribute('aria-pressed',true); $('tText').setAttribute('aria-pressed',false); renderSlots(); paint(); };
+$('tText').onclick=()=>{ S.mode='text'; $('tText').setAttribute('aria-pressed',true); $('tLogo').setAttribute('aria-pressed',false); if(S.textFront==='Jouw logo') S.textFront='Jouw tekst'; rebuildText(); renderSlots(); paint(); };
+
+/* contrastcheck drukkleur vs ballonkleur */
+function relL(hex){ const n=parseInt(hex.slice(1),16); const ch=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);}); return .2126*ch[0]+.7152*ch[1]+.0722*ch[2]; }
+function contrast(a,b){ const A=relL(a),B=relL(b); return (Math.max(A,B)+.05)/(Math.min(A,B)+.05); }
+function lowContrast(){
+  if(S.color[1]==='multi' || S.color[0]==='Clear' || finishKey()==='crystal') return false;
+  return contrast(S.color[1], inkHex()) < 1.7;
+}
+function checkContrast(){
+  const w=$('warn');
+  if(!lowContrast()){ w.classList.remove('on'); $('act4').hidden = S.ink[1]!=='custom'; return false; }
+  {
+    const best=INKS.filter(i=>i[1]!=='custom').map(i=>[i,contrast(S.color[1],i[1])]).sort((a,b)=>b[1]-a[1])[0][0];
+    w.innerHTML=`${S.ink[0]} op ${S.color[0]} valt bijna weg. Met <button id="fixInk">${best[0].toLowerCase()}</button> is je logo van een afstand te lezen.`;
+    w.classList.add('on');
+    $('fixInk').onclick=()=>{ S.ink=best; renderInks(); checkContrast(); updateTexts(); paint(); complete(4); };
+  }
+  return true;
+}
+
+/* aantal: lijst zoals bij Drukwerkdeal */
+const POPULAR = 250;             // badge-aantal (keuze Jasper 18-12)
+const BADGE_TXT = 'Meest gekozen';   // [X] vóór livegang checken in de WooCommerce-orders
+const SHOW_Q = [25,50,100,250,500,1000,2000,5000];
+const SHOW_N = 8;
+S.qAll = false;
+function renderQty(){
+  const t=table(), pp0=t[0][1]/t[0][0], box=$('qlist'); box.innerHTML='';
+  const sel=t.findIndex(r=>r[0]===S.qty), showAll = S.qAll || sel>=SHOW_N;
+  const vis = t.filter(r=>SHOW_Q.includes(r[0]) || r[0]===S.qty);
+  vis.forEach(([q,tot],i)=>{
+    const pp=tot/q, save=Math.round((1-pp/pp0)*100);
+    const b=btn('button',{className:'qrow'+(q===POPULAR?' pop-row':''),type:'button'}); b.setAttribute('aria-pressed',q===S.qty);
+    b.innerHTML=`${q===POPULAR?`<span class="pop">${BADGE_TXT}</span>`:''}<span class="q">${fmtQ(q)} stuks</span><span class="pp">${save>0?`<s>${eur(vat(pp0))}</s> `:''}${eur(vat(pp))} per stuk</span><span class="sv">${save>0?`Bespaar ${save}%`:''}</span><span class="tt">${eur(vat(tot))}</span>`;
+    b.onclick=()=>{ S.qty=q; S.bunchOn=true; S.done.add(6); $('need').value=''; $('needNote').textContent=''; renderPrice(); };
+    box.append(b);
+    const nx = vis[i+1];
+    if(q===S.qty && nx){
+      const n=btn('button',{className:'nudge',type:'button'},`+${fmtQ(nx[0]-q)} stuks voor ${eur(vat(nx[1]-tot))} meer`);
+      n.onclick=()=>{ S.qty=nx[0]; S.bunchOn=true; S.done.add(6); renderPrice(); };
+      box.append(n);
+    }
+  });
+  $('qMore').hidden = true;
+  $('need').placeholder=`Minimaal ${t[0][0]} stuks`;
+}
+$('qMore').onclick=()=>{ S.qAll=true; renderQty(); };
+function confirmNeed(){
+  const n=parseInt($('need').value,10); const t=table(); const note=$('needNote');
+  if(!n||n<1){ note.textContent=''; return; }
+  const row=t.find(r=>r[0]>=n) || t[t.length-1];
+  S.qty=row[0]; S.bunchOn=true; renderPrice();
+  if(n>t[t.length-1][0]) note.textContent=`Meer dan ${fmtQ(t[t.length-1][0])} stuks? Bel 085-7600475, dan maken we een prijs op maat.`;
+  else if(n<t[0][0]) note.textContent=`We drukken vanaf ${t[0][0]} stuks, dus je krijgt er ${fmtQ(row[0])}.`;
+  else note.textContent = row[0]===n ? '' : `We drukken per staffel: je krijgt ${fmtQ(row[0])} stuks, ${fmtQ(row[0]-n)} extra voor reserve.`;
+}
+$('needOk').onclick=confirmNeed;
+$('need').onkeydown=e=>{ if(e.key==='Enter') confirmNeed(); };
+
+function renderPrice(){
+  const t=table(); const row=t.find(r=>r[0]===S.qty)||t[0]; const [q,tot]=row;
+  const pp=tot/q, pp0=t[0][1]/t[0][0], save=Math.round((1-pp/pp0)*100);
+  const btw = S.excl?'excl. btw':'incl. btw';
+  const minPP=Math.min(...t.map(r=>r[1]/r[0]));
+  $('from').textContent=`Al vanaf ${eur(vat(minPP))} per ballon`;
+  $('sTot').textContent=eur(vat(tot));
+  $('sAlt').textContent = S.excl ? `${eur(tot)} incl. btw` : `${eur(tot/1.21)} excl. btw`;
+  $('sPP').innerHTML = `${save>=1?`<s>${eur(vat(pp0))}</s> `:''}<b>${eur(vat(pp))}</b> per ballon${save>=1?`<span class="off">${save}% staffelkorting</span>`:''}`;
+  $('mTot').innerHTML=`${eur(vat(tot))} <small>${btw}</small>`; $('mSub').textContent=`${fmtQ(q)} stuks · ${eur(vat(pp))} p/st`;
+  renderQty(); renderSides(); updateTexts(); renderSteps(); if(typeof setBunch==='function') setBunch();
+}
+/* voorraad: [X] koppelen aan de echte voorraad van de drukkerij, per ballonnaam het aantal stuks.
+   Staat een kleur hier niet in, dan tonen we "Op voorraad". */
+const STOCK = {};
+const stockFor = name => (name in STOCK) ? STOCK[name] : Infinity;
+function updateTexts(){
+  const sideTxt={een:'eenzijdig',twee:'tweezijdig',anders:'2-zijdig anders'}[S.side];
+  const inkName = S.ink[0]==='Eigen kleur' ? `eigen kleur${$('customCode').value?' '+$('customCode').value:''}` : S.ink[0].toLowerCase();
+  $('stSub').textContent=`${fmtQ(S.qty)} × 33 cm · ${balloonName()} · opdruk in ${inkName}`;
+  $('cfgLine').textContent=`${fmtQ(S.qty)} × ${balloonName()}, opdruk in ${inkName}, ${sideTxt}.`;
+  const have=stockFor(balloonName()), enough=S.qty<=have;
+  $('stock').classList.toggle('low',!enough);
+  $('stockTxt').innerHTML = enough ? '<b>Ruim op voorraad</b>' : `<b>Nog ${fmtQ(have)} op voorraad</b>`;
+  lastSide='';
+}
+$('vatSw').onclick=()=>{ S.excl=!S.excl; $('b2b').hidden=!S.excl; $('vatSw').setAttribute('aria-checked',S.excl); renderPrice(); };
+
+/* levering: 3 tot 5 werkdagen na akkoord */
+function addWorkdays(d,n){ const x=new Date(d); while(n>0){ x.setDate(x.getDate()+1); const w=x.getDay(); if(w!==0&&w!==6) n--; } return x; }
+const dfmt = d => d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+{ const now=new Date(); const d1=addWorkdays(now,3), d2=addWorkdays(now,5);
+  const a1 = d1.getMonth()===d2.getMonth() ? d1.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric'}) : dfmt(d1);
+  $('deliv').innerHTML=`<span><b>In huis ${a1} – ${dfmt(d2)}</b></span>`; }
+
+/* winkelwagen (prototype) */
+function addToCart(){
+  if(!S.done.has(3) && !printReady()){ const st=document.querySelector('.step[data-step="3"]'); const top=innerWidth<=900 ? stage.getBoundingClientRect().bottom+8 : 16; window.scrollBy({top:st.getBoundingClientRect().top-top,behavior:'smooth'}); toast('Voeg eerst je logo of tekst toe.'); return; }
+  S.done.add(3); renderSteps();
+  openCart();
+}
+
+/* winkelwagen-bevestiging met upsells die meeschalen met het aantal ballonnen (prijzen incl. btw, van ballondrukkerij.nl 18-12-2026) */
+const UPS = [
+  {id:'stok',  ph:'stokjes', name:n=>`Ballonstokjes voor ${fmtQ(n)} ballonnen`, sub:n=>`${Math.ceil(n/25)} × 25 papieren stokjes van 29 cm`, price:n=>Math.ceil(n/25)*4.29},
+  {id:'lint',  ph:'lintjes', name:n=>`Snelsluitlintjes voor ${fmtQ(n)} ballonnen`, sub:n=>`${Math.ceil(n/100)} × 100 stuks, geen knopen meer`, price:n=>Math.ceil(n/100)*7.49},
+  {id:'helium',ph:'heliumtank', name:()=>`Heliumtank voor 30 ballonnen`, sub:()=>`Kraan open, ballon erop, klaar`, price:()=>29.99},
+  {id:'boom',  ph:'ballonnenboom', name:()=>`Ballonnenboom 180 cm, wit`, sub:()=>`50 ballonnen in één boom`, price:()=>24.95}
+];
+const picked = new Set();
+function cartTotal(){ const t=table().find(r=>r[0]===S.qty)||table()[0]; return t[1] + UPS.filter(u=>picked.has(u.id)).reduce((a,u)=>a+u.price(S.qty),0); }
+function renderCart(){
+  const t=table(), row=t.find(r=>r[0]===S.qty)||t[0], pp0=t[0][1]/t[0][0];
+  $('cartCfg').textContent=$('cfgLine').textContent;
+  $('cartTot').textContent=eur(vat(row[1]));
+  $('cartWas').textContent='';
+  $('cartUps').innerHTML = UPS.map(u=>`<div class="up${picked.has(u.id)?' on':''}"><div class="up-ph" title="${u.ph}">foto</div><div class="up-t"><b>${u.name(S.qty)}</b><span>${u.sub(S.qty)}</span></div><div class="up-r"><b>${eur(vat(u.price(S.qty)))}</b><button type="button" data-up="${u.id}" aria-pressed="${picked.has(u.id)}">${picked.has(u.id)?'✓ Toegevoegd':'Voeg toe'}</button></div></div>`).join('');
+  $('cartUps').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const id=b.dataset.up; picked.has(id)?picked.delete(id):picked.add(id); renderCart(); });
+  $('cartSum').textContent=eur(vat(cartTotal()));
+}
+function openCart(){
+  renderer.render(scene,camera); $('cartImg').src=renderer.domElement.toDataURL('image/png');
+  renderCart();
+  $('cart').hidden=false; $('cartOv').hidden=false; document.body.classList.add('cart-open');
+  requestAnimationFrame(()=>{ $('cart').classList.add('in'); $('cartOv').classList.add('in'); $('cartX').focus(); });
+}
+function closeCart(){ $('cart').classList.remove('in'); $('cartOv').classList.remove('in'); document.body.classList.remove('cart-open'); setTimeout(()=>{ $('cart').hidden=true; $('cartOv').hidden=true; },250); }
+$('cartX').onclick=closeCart; $('cartOv').onclick=closeCart; $('cartBack').onclick=closeCart;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('cart').hidden) closeCart(); });
+$('cartGo').onclick=()=>toast('Testversie: hier gaat de klant naar de WooCommerce-winkelwagen, met de ballonnen en de gekozen extra’s erin.');
+
+$('cta').onclick=addToCart; $('mCta').onclick=addToCart;
+/* tweede knop: ontwerp + prijs per mail, vangt het e-mailadres */
+$('cta2').onclick=()=>{ const f=$('mailMe'); f.hidden=!f.hidden; $('cta2').setAttribute('aria-expanded',!f.hidden); if(!f.hidden) setTimeout(()=>$('mmMail').focus(),50); };
+$('mailMe').onsubmit=e=>{
+  e.preventDefault();
+  const m=$('mmMail').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)){ $('mmNote').innerHTML='<b style="color:var(--warn)">Dat e-mailadres klopt nog niet.</b>'; $('mmMail').focus(); return; }
+  // [X] koppelen aan de mailtool of het CRM van de klant: stuur mee wat hieronder staat
+  renderer.render(scene,camera);
+  const lead={ email:m, ontwerp:renderer.domElement.toDataURL('image/jpeg',.85), config:$('cfgLine').textContent, totaal:$('sTot').textContent, link:location.href };
+  window.__lead=lead;
+  $('mailMe').hidden=true; $('cta2').hidden=true;
+  const ok=document.createElement('div'); ok.className='mm-ok';
+  ok.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="flex:none;margin-top:1px"><path d="M4.5 12.5l5 5L20 7"/></svg><span>Je ontwerp is onderweg naar <b>'+esc(m)+'</b>.</span>';
+  $('mailMe').after(ok);
+  toast('Testversie: in de echte versie gaat hier een mail met afbeelding, prijs en link de deur uit.');
+};
+let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),4200); }
+
+
+/* =========================================================
+   STAPPEN: één kader open, de rest ingeklapt
+   ========================================================= */
+S.done = new Set(); S.open = 1; S.logoLater = false;
+/* inhoud van elke stap in een binnenlaag, zodat hij soepel open en dicht schuift */
+document.querySelectorAll('.step-b').forEach(b=>{
+  const inn=document.createElement('div'), pad=document.createElement('div');
+  inn.className='sb-in'; pad.className='sb-pad';
+  while(b.firstChild) pad.appendChild(b.firstChild);
+  inn.appendChild(pad); b.appendChild(inn);
+});
+const SIDE_LABEL = {een:'Eenzijdig',twee:'Tweezijdig',anders:'2-zijdig anders'};
+const dot = hex => hex==='multi' ? '<i style="background:conic-gradient(#D7262E,#F7D417,#3AA655,#1C76B8,#7B4FA0,#D7262E)"></i>' : `<i style="background:${hex}"></i>`;
+function stepValue(n){
+  if(n===1) return S.type==='sempertex' ? `Sempertex ${S.series}` : (S.type==='pastel'?'Pastel':'Metallic');
+  if(n===2) return `${dot(S.color[0]==='Clear'?'#EEF3F6':S.color[1])}${S.color[0]}`;
+  if(n===3){
+    if(S.mode==='text') return `Tekst: “${esc(S.textFront.trim())}”`;
+    if(!S.front.name && S.logoLater) return 'Logo volgt per mail';
+    return esc(S.front.name) + (S.side==='anders' && S.back.name ? ' + achterkant' : '');
+  }
+  if(n===4){ const nm = S.ink[1]==='custom' ? `Eigen kleur ${$('customCode').value||''}`.trim() : S.ink[0];
+    return `${dot(inkHex())}${nm}${lowContrast()?' <b style="color:var(--warn)">· valt weg</b>':''}`; }
+  if(n===5) return SIDE_LABEL[S.side];
+  if(n===6){ const t=table(), r=t.find(x=>x[0]===S.qty)||t[0]; return `${fmtQ(r[0])} stuks · ${eur(vat(r[1]))}`; }
+}
+function nextOpen(n){
+  for(let k=n+1;k<=6;k++) if(!S.done.has(k)) return k;
+  for(let k=1;k<=6;k++) if(!S.done.has(k)) return k;
+  return 0;
+}
+function complete(n){
+  S.done.add(n);
+  S.open = nextOpen(n);
+  renderSteps(true);
+}
+function renderSteps(scroll){
+  if(S.open===6) S.done.add(6);
+  document.querySelectorAll('.step').forEach(el=>{
+    const n=+el.dataset.step, active=true, done=S.done.has(n);
+    const wasDone=el.classList.contains('done');
+    if(done && !active && !wasDone && el.classList.contains('active')){ el.classList.add('just-done'); setTimeout(()=>el.classList.remove('just-done'),700); }
+    el.classList.toggle('active',active); el.classList.toggle('done',done); el.classList.toggle('locked',!active && !done);
+    el.querySelector('.num').innerHTML = done ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : n;
+    el.querySelector('.val').innerHTML = (n===2||n===4) ? stepValue(n) : '';
+    el.querySelector('.step-h').setAttribute('aria-expanded', active);
+  });
+  const ready=[1,2,3,4,5].every(n=>S.done.has(n));
+  if(ready && $('sumbox').hidden){ $('sumbox').classList.remove('enter'); void $('sumbox').offsetWidth; $('sumbox').classList.add('enter'); }
+  $('sumbox').hidden = false;
+  writeURL();
+  if(false){
+    const el=document.querySelector('.step.active') || $('sumbox');
+    const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 430;   // eerst de stap laten dichtschuiven
+    if(el && !el.hidden) setTimeout(()=>{
+      const r=el.getBoundingClientRect(), top=innerWidth<=900 ? stage.getBoundingClientRect().bottom+8 : 16;
+      if(r.top<top || r.top>innerHeight*.6) window.scrollBy({top:r.top-top, behavior:'smooth'});
+    }, wait);
+  }
+}
+document.querySelectorAll('.step-h').forEach(h=>h.addEventListener('click',()=>{
+  const n=+h.closest('.step').dataset.step;
+  if(S.open===n){ if(S.done.has(n)){ S.open=nextOpen(n)===n?0:nextOpen(n); renderSteps(); } return; }
+  if(S.done.has(n)){ S.open=n; renderSteps(true); }
+}));
+
+/* =========================================================
+   URL: elke keuze staat in de link, en een link vult de configurator voor
+   ?ballon=metallic&kleur=gold&druk=wit&zijde=twee&aantal=250
+   ?ballon=sempertex&reeks=reflex&kleur=rose-gold   ·   &tekst=Bakkerij%20de%20Vries
+   ========================================================= */
+const slug = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function readURL(){
+  const q=new URLSearchParams(location.search), done=[];
+  const bt=q.get('ballon');
+  if(['pastel','metallic','sempertex'].includes(bt)){
+    S.type=bt;
+    if(bt==='sempertex'){ const r=Object.keys(SEMP).find(k=>slug(k)===q.get('reeks')); if(r){ S.series=r; done.push(1); } }
+    else done.push(1);
+    S.color=colorList()[0];
+  }
+  const kl=q.get('kleur'); if(kl){ const c=colorList().find(c=>slug(c[0])===kl); if(c){ S.color=c; done.push(2); } }
+  const tx=q.get('tekst'); if(tx){ S.mode='text'; S.textFront=tx.slice(0,40); done.push(3); }
+  const dr=q.get('druk'); if(dr){ const c=INKS.find(c=>slug(c[0])===dr && c[1]!=='custom'); if(c){ S.ink=c; done.push(4); } }
+  const zj={een:'een','1':'een',twee:'twee','2':'twee',anders:'anders'}[q.get('zijde')]; if(zj){ S.side=zj; done.push(5); }
+  const n=parseInt(q.get('aantal'),10); if(n>0){ const t=table(); S.qty=(t.find(r=>r[0]>=n)||t[t.length-1])[0]; }
+  else keepQty();
+  done.forEach(d=>S.done.add(d));
+  S.open = nextOpen(0);
+}
+let urlT;
+function writeURL(){
+  clearTimeout(urlT); urlT=setTimeout(()=>{ if(!window.__urlLive) return;
+    const q=new URLSearchParams(location.search);
+    const hadQty=q.has('aantal');
+    ['ballon','reeks','kleur','druk','zijde','aantal','tekst'].forEach(k=>q.delete(k));
+    if(S.done.has(1)){ q.set('ballon',S.type); if(S.type==='sempertex') q.set('reeks',slug(S.series)); }
+    if(S.done.has(2)) q.set('kleur',slug(S.color[0]));
+    if(S.done.has(3) && S.mode==='text') q.set('tekst',S.textFront.trim());
+    if(S.done.has(4) && S.ink[1]!=='custom') q.set('druk',slug(S.ink[0]));
+    if(S.done.has(5)) q.set('zijde',S.side);
+    if(S.done.has(6) || hadQty) q.set('aantal',S.qty);
+    const u=location.pathname+(q.toString()?'?'+q.toString():'');
+    if(u!==location.pathname+location.search) history.replaceState(null,'',u);
+  },250);
+}
+
+function renderAll(){ renderTypes(); renderColors(); renderInks(); renderSlots(); renderPrice(); checkContrast(); }
+
+/* start */
+await document.fonts.load('800 200px "Lexend Deca"').catch(()=>{});
+readURL();
+if(S.mode==='text'){ $('tText')?.click?.(); }
+rebuildText();
+renderAll();
+resize();
+paint();
+$('loading').remove();
+setTimeout(()=>{ window.__urlLive=true; },600);
+</script>
+</body>
+</html>
