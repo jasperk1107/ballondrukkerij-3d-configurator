@@ -450,7 +450,12 @@ a.rv:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.06)}
 #colorName{display:none}
 .steps.all .step .val{display:block;font-weight:600}
 .steps.all .step .edit{display:none}
-.gscore{margin:16px 0 20px}
+.gscore{margin:12px 0 20px}
+.src{display:flex;align-items:center;gap:12px;background:var(--green-l);border-radius:12px;padding:10px 16px 10px 10px;margin:14px 0 0;width:fit-content;max-width:100%}
+.src-ic{flex:none;width:40px;height:40px;border-radius:10px;background:#fff;display:grid;place-items:center}
+.src b{display:block;font:600 15px/1.25 "Lexend Deca";color:var(--ink)}
+.src small{display:block;font-size:13px;line-height:1.35;color:var(--muted)}
+#from{margin-bottom:0}
 .from{margin-bottom:0}
 @media (max-width:900px){
   .mbar{padding:14px 18px calc(14px + env(safe-area-inset-bottom));gap:16px}
@@ -462,6 +467,18 @@ a.rv:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.06)}
 .st-top > div:first-child{display:none}
 .st-top{justify-content:flex-end}
 .txtmode .note,.txtmode #later3{display:none}
+.card .tipi{display:inline-block;vertical-align:2px;margin-left:6px;width:17px;height:17px;border-radius:50%;border:1.5px solid #CFCFC7;color:var(--muted);font:700 10px/14px "Lexend Deca";text-align:center;cursor:help;background:#fff}
+.card .tipi:hover,.card .tipi.open,.card .tipi:focus-visible{border-color:var(--ink);color:var(--ink)}
+.typetip{margin-top:10px;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.typetip b{font-family:"Lexend Deca";font-weight:600}
+.typetip[hidden]{display:none}
+@media (max-width:600px){
+  #types{grid-template-columns:1fr;gap:8px}
+  #types .card{display:grid;grid-template-columns:72px 1fr auto;align-items:center;gap:12px;padding:12px 14px}
+  #types .card .dotrow{margin:0}
+  #types .card b{font-size:15.5px}
+  #types .card > span{font-size:13px;white-space:nowrap}
+}
 .fonts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 16px}
 .fnt{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--ink)}
 .fnt span{line-height:1;height:30px;display:flex;align-items:center}.fnt small{font:600 12px "Open Sans";color:var(--muted)}
@@ -557,6 +574,7 @@ body.cart-open{overflow:hidden}
     <div class="lead">Ballonnen met logo · 33 cm · biologisch afbreekbaar latex</div>
     <h1>Bedrukte ballonnen 1 kleur</h1>
     <div class="from" id="from">Al vanaf € 0,11 per ballon</div>
+    <div class="src"><span class="src-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21h20"/><path d="M3 21V11l5 3v-3l5 3v-3l5 3V3h3v18"/><path d="M7 17h1M11 17h1M15 17h1"/></svg></span><span><b>Direct van de fabrikant</b><small>Eigen drukkerij in Dronten</small></span></div>
     <a class="gscore" href="#reviews"><svg class="g" viewBox="0 0 48 48" aria-label="Google" role="img"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span class="gbar" aria-hidden="true"><span class="leeg"></span><span class="vol" style="width:98%"></span></span><span class="t"><b>4,9</b> uit 59 Google-reviews</span></a>
 
     <div class="steps all">
@@ -717,13 +735,13 @@ body.cart-open{overflow:hidden}
   <div class="pp-in why">
     <div class="ph">[Foto: de drukkerij in Dronten, zeefdrukmachine met ballonnen en de drukker aan het werk]</div>
     <div>
-      <h2>Je ziet je ballon voordat we drukken</h2>
-      <p class="sub">Je bestelt rechtstreeks bij de drukkerij in Dronten.</p>
+      <h2>Je bestelt direct bij de fabrikant</h2>
+      <p class="sub">We bedrukken je ballonnen zelf, in onze eigen drukkerij in Dronten. Veel online drukkerijen laten hun ballonnen bij ons drukken. Hier bestel je zonder tussenpersoon.</p>
       <ul class="wl">
         <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><h3>Eerst zien, dan drukken</h3><p>Hierboven draai je je ballon al rond in 3D. Daarna krijg je een digitale drukproef, en we drukken pas als jij akkoord geeft.</p></li>
         <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg></span><h3>Op tijd voor je beurs of opening</h3><p>Ballonnen met een opdruk in 1 kleur heb je 3 tot 5 werkdagen na je akkoord in huis. Is je datum krap, bel dan 085-7600475 en we kijken wat er kan.</p></li>
         <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><rect x="4" y="4" width="16" height="5" rx="1"/><rect x="4" y="11" width="16" height="5" rx="1"/><path d="M4 20h16"/></svg></span><h3>Al vanaf 25 stuks</h3><p>Voor een jubileum met 25 gasten of een landelijke campagne. Bij 1.000 pastel ballonnen betaal je € 0,20 per stuk.</p></li>
-        <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><h3>Je belt met de drukker zelf</h3><p>We drukken alles in onze eigen drukkerij in Dronten. Wie je aan de lijn krijgt, ziet meteen of je logo goed op een ballon komt.</p></li>
+        <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><h3>Je belt met de drukker zelf</h3><p>Wie je aan de lijn krijgt, ziet meteen of je logo goed op een ballon komt.</p></li>
         <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#557A2A" stroke-width="2"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/></svg></span><h3>Natuurlijk latex</h3><p>Onze ballonnen zijn 100% biologisch afbreekbaar en onze ballonstokjes zijn van papier. Laat ze na je feest niet los, maar gooi ze bij het restafval.</p></li>
       </ul>
     </div>
@@ -1330,19 +1348,32 @@ renderer.setAnimationLoop(now=>{
    ========================================================= */
 function btn(el, attrs, html){ const b=document.createElement(el); Object.assign(b,attrs); if(html!=null) b.innerHTML=html; return b; }
 
+const TYPE_TIPS = {
+  pastel:'Effen ballon zonder glans. De voordeligste keuze, en je logo komt er scherp op.',
+  metallic:'Ballon met een parelmoerglans. Valt meer op dan pastel en kost iets meer.',
+  sempertex:'Topmerk in A-kwaliteit, in 9 reeksen zoals Satin Pearl, Crystal, Neon en Reflex. Deze kiezen ballondecorateurs.'
+};
+document.addEventListener('click', ()=>{ document.querySelectorAll('.tipi.open').forEach(x=>x.classList.remove('open')); const tb=document.getElementById('typeTip'); if(tb) tb.hidden=true; });
 function renderTypes(){
   const box=$('types'); box.innerHTML='';
   const types=[
-    ['pastel','Pastel',`${C_PASTEL.length-1} kleuren + assorti`, ['#D7262E','#79C3E8','#F6E15A','#A9CF5A']],
-    ['metallic','Metallic',`${C_METALLIC.length-1} kleuren + assorti`, ['#C9A43C','#B9BCC2','#C8277A','#1E4FA8']],
-    ['sempertex','Sempertex',`${Object.keys(SEMP).length} reeksen`, ['#F6B3C8','#C49B38','#EEF3F6','#52F25A']]
+    ['pastel','Pastel',`${C_PASTEL.length-1}+ kleuren`, ['#D7262E','#79C3E8','#F6E15A','#A9CF5A']],
+    ['metallic','Metallic',`${C_METALLIC.length-1}+ kleuren`, ['#C9A43C','#B9BCC2','#C8277A','#1E4FA8']],
+    ['sempertex','Sempertex',`${Object.values(SEMP).reduce((n,x)=>n+x.c.length,0)} kleuren`, ['#F6B3C8','#C49B38','#EEF3F6','#52F25A']]
   ];
   for(const [k,label,sub,dots] of types){
     const b=btn('button',{className:'card'},`<div class="dotrow">${dots.map(c=>`<i style="background:${c}"></i>`).join('')}</div><b>${label}</b><span>${sub}</span>`);
     b.setAttribute('aria-pressed', S.type===k);
+    const tip=document.createElement('span'); tip.className='tipi'; tip.tabIndex=0; tip.setAttribute('role','button'); tip.setAttribute('aria-label','Uitleg '+label);
+    tip.textContent='i';
+    const show=on=>{ const tb=$('typeTip'); document.querySelectorAll('.tipi.open').forEach(x=>x!==tip&&x.classList.remove('open')); tip.classList.toggle('open',on); tb.hidden=!on; if(on) tb.innerHTML='<b>'+label+'</b> '+TYPE_TIPS[k]; };
+    tip.onclick=e=>{ e.stopPropagation(); e.preventDefault(); show(!tip.classList.contains('open')); };
+    if(matchMedia('(hover:hover)').matches){ tip.onmouseenter=()=>show(true); tip.onmouseleave=()=>show(false); }
+    b.querySelector('b').append(tip);
     b.onclick=()=>{ if(S.type!==k){ S.type=k; S.color=colorList()[0]; keepQty(); renderAll(); paint(); } if(k!=='sempertex') complete(1); else renderSteps(); };
     box.append(b);
   }
+  if(!$('typeTip')){ const tb=document.createElement('div'); tb.id='typeTip'; tb.className='typetip'; tb.hidden=true; tb.setAttribute('role','status'); box.after(tb); } else $('typeTip').hidden=true;
   const sr=$('series'); sr.hidden = S.type!=='sempertex'; sr.innerHTML='';
   if(S.type==='sempertex') for(const s of Object.keys(SEMP)){
     const b=btn('button',{className:'chip'},s); b.setAttribute('aria-pressed',S.series===s);
